@@ -1,4 +1,3 @@
-// src/lib/engine/sound.ts
 const getAudioCtx = () => {
   if (typeof window === "undefined") return null;
   // @ts-ignore
@@ -8,13 +7,57 @@ const getAudioCtx = () => {
 
 let audioCtx: AudioContext | null = null;
 
-export function playTick() {
+type SoundTheme = "mechanical" | "arcade" | "typewriter" | "silent";
+
+function getSoundTheme(): SoundTheme {
+  if (typeof window === "undefined") return "mechanical";
+  return (localStorage.getItem("soundTheme") as SoundTheme) || "mechanical";
+}
+
+export function playTick(combo: number = 0) {
+  const theme = getSoundTheme();
+  if (theme === "silent") return;
   if (!audioCtx) audioCtx = getAudioCtx();
   if (!audioCtx) return;
 
   const time = audioCtx.currentTime;
+  
+  if (theme === "arcade") {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "square";
+    // Pitch goes up with combo, up to a limit
+    const baseFreq = 400 + Math.min(combo * 15, 600);
+    osc.frequency.setValueAtTime(baseFreq, time);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, time + 0.05);
+    
+    gain.gain.setValueAtTime(0.1, time);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
+    
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(time);
+    osc.stop(time + 0.05);
+    return;
+  }
 
-  // 1. The "Thock" (low frequency body resonance)
+  if (theme === "typewriter") {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(800 + Math.random() * 200, time);
+    
+    gain.gain.setValueAtTime(0.2, time);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.02);
+    
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(time);
+    osc.stop(time + 0.03);
+    return;
+  }
+
+  // Low-frequency body thock layered with bandpass plastic switch noise.
   const osc = audioCtx.createOscillator();
   const oscGain = audioCtx.createGain();
   
@@ -28,8 +71,7 @@ export function playTick() {
   osc.connect(oscGain);
   oscGain.connect(audioCtx.destination);
   
-  // 2. The "Click/Clack" (high frequency plastic switch noise)
-  const bufferSize = Math.floor(audioCtx.sampleRate * 0.05); // 50ms
+  const bufferSize = Math.floor(audioCtx.sampleRate * 0.05);
   const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < bufferSize; i++) {
@@ -41,7 +83,6 @@ export function playTick() {
   
   const filter = audioCtx.createBiquadFilter();
   filter.type = "bandpass";
-  // Randomize the frequency slightly so each keystroke sounds natural
   filter.frequency.setValueAtTime(1200 + Math.random() * 800, time);
   filter.Q.value = 1.2;
   
@@ -59,6 +100,7 @@ export function playTick() {
 }
 
 export function playError() {
+  if (getSoundTheme() === "silent") return;
   if (!audioCtx) audioCtx = getAudioCtx();
   if (!audioCtx) return;
 

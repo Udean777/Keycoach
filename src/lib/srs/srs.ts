@@ -1,26 +1,17 @@
-/**
- * Lightweight Leitner-inspired spaced repetition for individual keys.
- *
- * Each key has a box (0..MAX_BOX). Correct streak advances the box and grows
- * the review interval; an error drops the key back to box 0 (review again soon).
- * Keys with `nextReviewAt` in the past are "due" and get weighted higher when
- * generating practice text.
- */
+// Leitner-style spaced repetition per key: streaks advance box 0..MAX_BOX, errors reset to 0.
 
 export const MAX_BOX = 5;
 
-/** review interval (ms) per box after reaching it */
 export const BOX_INTERVAL = [
-  0, // box 0: always due (recently failed)
-  60_000 * 5, // 5 min
-  60_000 * 30, // 30 min
-  60_000 * 60 * 6, // 6 h
-  60_000 * 60 * 24, // 1 d
-  60_000 * 60 * 24 * 7, // 7 d
+  0,
+  60_000 * 5,
+  60_000 * 30,
+  60_000 * 60 * 6,
+  60_000 * 60 * 24,
+  60_000 * 60 * 24 * 7,
 ] as const;
 
 export interface KeyState {
-  /** lowercase char */
   key: string;
   box: number;
   correctStreak: number;
@@ -68,7 +59,7 @@ export function applyOutcome(
   };
 }
 
-/** keys whose nextReviewAt has passed — or never seen → immediately due */
+// Keys past nextReviewAt or never reviewed are immediately due.
 export function dueKeys(
   states: Map<string, KeyState>,
   keys: string[],
@@ -81,7 +72,7 @@ export function dueKeys(
   });
 }
 
-/** merge two maps (local vs server / new session vs persisted) keeping worst box */
+// Keep the state requiring more review (lower box, higher errorCount) when reconciling maps.
 export function mergeKeyStates(
   a: Map<string, KeyState>,
   b: Map<string, KeyState>,
@@ -93,7 +84,6 @@ export function mergeKeyStates(
       out.set(k, sb);
       continue;
     }
-    // keep the one that needs more review (lower box), higher errorCount
     const keep = sa.box <= sb.box && sa.errorCount >= sb.errorCount ? sa : sb;
     out.set(k, { ...keep, key: k });
   }

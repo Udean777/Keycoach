@@ -1,39 +1,111 @@
-/* Hallmark · genre: playful (arcade) · macrostructure: multi (per page) · theme: custom · arcade
- * pre-emit critique: P5 H5 E5 S4 R5 V5
- * The canonical token block for Keycoach. layout.css Tailwind @theme mirrors these
- * so utility classes (`bg-[var(--color-accent)]`) stay token-referenced. */
+/* Keycoach Design System: Tactile Keycap Dojo (docs/design.md)
+ * Dial: ENERGY 2 / RHYTHM 2 / MOTION 2
+ * Palette: Neutral PBT Ivory & Anodized Graphite + 2 Core (Mastery Pine, Error Vermilion) + 1 Accent (Escape-Key Amber) */
+
 :root {
-  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
-  --font-body:    "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
-  --font-label:   "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Typography: Full Latin + Cyrillic (EN, ID, ES, DE, RU) */
+  --font-display: "Onest", system-ui, -apple-system, sans-serif;
+  --font-body:    "Onest", system-ui, -apple-system, sans-serif;
+  --font-mono:    "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --color-bg:            oklch(97% 0.014 100);
-  --color-surface:       oklch(93.5% 0.02 105);
-  --color-surface-2:     oklch(89% 0.024 108);
-  --color-border:        oklch(86% 0.028 100);
-  --color-ink:           oklch(19% 0.014 100);
-  --color-ink-2:         oklch(43% 0.018 100);
-  --color-muted:         oklch(49% 0.02 100);
-  --color-accent:        oklch(70% 0.18 145);
-  --color-accent-strong: oklch(60% 0.19 142);
-  --color-accent-2:      oklch(62% 0.16 295);
-  --color-accent-3:      oklch(62% 0.2 25);
-  --color-mint:          oklch(83% 0.1 150);
-  --color-lavender:      oklch(84% 0.08 300);
-  --color-correct:       oklch(72% 0.14 150);
-  --color-wrong:         oklch(58% 0.2 23);
-  --color-focus:         oklch(56% 0.2 295);
+  /* Light Mode: Warm PBT Ivory */
+  --bg:                 oklch(96.45% 0.0098 87.5);  /* #F6F3EC */
+  --surface:            oklch(93.16% 0.0169 88.0);  /* #EDE8DC */
+  --surface-elevated:   oklch(99.42% 0.0069 88.6);  /* #FFFDF8 */
+  --border-subtle:      oklch(85.32% 0.0206 84.6);  /* #D5CEC0 */
+  --border-control:     oklch(61.21% 0.0222 84.6);  /* #8A8375 */
+  --ink:                oklch(22.68% 0.0041 84.6);  /* #1D1C1A */
+  --ink-muted:          oklch(44.32% 0.0153 86.9);  /* #57534A */
 
-  --space-3xs: 0.25rem;  --space-2xs: 0.5rem;  --space-xs: 0.75rem;
-  --space-sm:  1rem;     --space-md:  1.5rem;  --space-lg: 2rem;
-  --space-xl:  3rem;     --space-2xl: 4.5rem;
+  /* 2 Core Functional Colors */
+  --core-mastery:       oklch(47.36% 0.1076 155.1); /* #166D40 */
+  --core-mastery-stem:  oklch(36.95% 0.0823 155.4); /* #0E4C2C */
+  --core-mastery-fg:    oklch(99.42% 0.0069 88.6);  /* #FFFDF8 */
+  --core-mastery-soft:  oklch(94.78% 0.0191 162.9); /* #E3F2EA */
 
-  --text-xs: 0.75rem;  --text-sm: 0.875rem; --text-base: 1rem;
-  --text-md: 1.25rem;  --text-lg: 1.5625rem;
+  --core-error:         oklch(53.24% 0.1795 32.2);  /* #BE331B */
+  --core-error-stem:    oklch(42.69% 0.1444 32.1);  /* #8D2311 */
+  --core-error-fg:      oklch(99.42% 0.0069 88.6);  /* #FFFDF8 */
+  --core-error-soft:    oklch(95.03% 0.0204 32.5);  /* #FCEAE6 */
 
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-short: 140ms;
-  --radius-card: 12px; --radius-pill: 999px; --radius-input: 10px;
+  /* 1 Deliberate Accent: Escape-Key Signal Amber */
+  --signal:             oklch(77.07% 0.1607 72.3);  /* #F2A116 */
+  --signal-stem:        oklch(61.52% 0.1343 68.7);  /* #B87300 */
+  --signal-fg:          oklch(22.68% 0.0041 84.6);  /* #1D1C1A */
+  --signal-text:        oklch(53.53% 0.1360 52.9);  /* #A85200 */
+  --signal-soft:        oklch(96.67% 0.0284 84.6);  /* #FDF3DF */
+
+  /* Focus Ring */
+  --focus-ring:         oklch(46.56% 0.1171 245.0); /* #005E96 */
+
+  /* Scoped 10-Finger Okabe-Ito Symmetric Sub-Palette (Keyboard Guide Only) */
+  --finger-pinky:       oklch(55.09% 0.1561 45.5);  /* #B84C00 */
+  --finger-ring:        oklch(52.63% 0.1107 75.6);  /* #8F6000 */
+  --finger-middle:      oklch(49.30% 0.1010 167.0); /* #007355 */
+  --finger-index:       oklch(46.56% 0.1171 245.0); /* #005E96 */
+  --finger-thumb:       oklch(44.32% 0.0153 86.9);  /* #57534A */
+
+  /* Spacing (4px Base) */
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-12: 3rem;
+  --space-18: 4.5rem;
+
+  /* Geometry & Tactile Keycap Depth */
+  --radius-badge: 6px;
+  --radius-key:   8px;
+  --radius-card:  12px;
+  --radius-full:  9999px;
+  --stem-key:     3px;
+  --stem-cta:     4px;
+
+  /* Motion */
+  --ease-press:  cubic-bezier(0.2, 0, 0, 1);
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-star:   cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-press:   70ms;
+  --dur-ui:      160ms;
+}
+
+.dark {
+  /* Dark Mode: Anodized Graphite Desk */
+  --bg:                 oklch(20.59% 0.0059 285.9); /* #17171A */
+  --surface:            oklch(24.99% 0.0094 285.7); /* #212126 */
+  --surface-elevated:   oklch(29.19% 0.0126 285.6); /* #2B2B32 */
+  --border-subtle:      oklch(36.39% 0.0171 285.5); /* #3D3D47 */
+  --border-control:     oklch(54.01% 0.0201 289.2); /* #6E6D7A */
+  --ink:                oklch(95.28% 0.0086 84.6);  /* #F2EFE9 */
+  --ink-muted:          oklch(71.68% 0.0154 84.6);  /* #A8A399 */
+
+  /* 2 Core Functional Colors */
+  --core-mastery:       oklch(77.12% 0.1529 156.2); /* #4FD18B */
+  --core-mastery-stem:  oklch(58.73% 0.1263 155.6); /* #2A925B */
+  --core-mastery-fg:    oklch(19.81% 0.0097 159.1); /* #121714 */
+  --core-mastery-soft:  oklch(29.56% 0.0403 160.8); /* #193326 */
+
+  --core-error:         oklch(70.68% 0.1638 32.5);  /* #F5745B */
+  --core-error-stem:    oklch(54.47% 0.1558 32.7);  /* #B9442E */
+  --core-error-fg:      oklch(20.59% 0.0059 285.9); /* #17171A */
+  --core-error-soft:    oklch(27.43% 0.0431 29.2);  /* #3A1F1B */
+
+  /* 1 Deliberate Accent: Escape-Key Signal Amber */
+  --signal:             oklch(78.37% 0.1587 73.0);  /* #F5A623 */
+  --signal-stem:        oklch(60.97% 0.1316 69.0);  /* #B57205 */
+  --signal-fg:          oklch(20.59% 0.0059 285.9); /* #17171A */
+  --signal-text:        oklch(78.37% 0.1587 73.0);  /* #F5A623 */
+  --signal-soft:        oklch(29.31% 0.0382 80.4);  /* #362A15 */
+
+  /* Focus Ring */
+  --focus-ring:         oklch(78.37% 0.1587 73.0);  /* #F5A623 */
+
+  /* Scoped 10-Finger Okabe-Ito Symmetric Sub-Palette (Dark) */
+  --finger-pinky:       oklch(73.66% 0.1456 48.9);  /* #F28B50 */
+  --finger-ring:        oklch(81.65% 0.1379 81.3);  /* #F0B94D */
+  --finger-middle:      oklch(74.79% 0.1221 170.4); /* #4AC6A2 */
+  --finger-index:       oklch(75.96% 0.1072 234.5); /* #66BCEB */
+  --finger-thumb:       oklch(71.68% 0.0154 84.6);  /* #A8A399 */
 }

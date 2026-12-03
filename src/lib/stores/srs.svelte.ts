@@ -1,25 +1,16 @@
-import type { Language } from "$lib/i18n.svelte";
-import { getSrs, putSrs, clearAllSrs } from "../db";
-import { applyOutcome, newKeyState, type KeyState } from "../srs/srs";
+import type { Language } from "$lib/i18n/i18n.svelte";
+import { readLocalSrs, getSrs, putSrs, clearAllSrs } from "../db/db";
+import { applyOutcome, mergeKeyStates, newKeyState, type KeyState } from "../srs/srs";
 
-/**
- * Reactive SRS store (runes). Per-language map of key -> KeyState, mirrored to
- * IndexedDB. Records press outcomes from typing sessions.
- *
- * Kept as a single $state object: svelte-check rejects multiple $state runes in
- * one runes module (bogus "Expected token }" parse error in importers).
- */
+// Hydrates synchronously from localStorage, then merges optional Supabase SRS state in the background.
 
 function createSrsStore() {
   let state = $state<{ lang: Language; keys: Map<string, KeyState> }>({
     lang: "en",
     keys: new Map(),
   });
-  // load() is idempotent per language (store survives navigation; language
-  // switch is the only reason to re-fetch from IndexedDB).
-  const loadedLangs = new Set<Language>();
+  const syncedLangs = new Set<Language>();
 
-  /** ensure every learned key has an entry (so drills can weight them) */
   function ensure(keys: string[]) {
     let changed = false;
     const next = new Map(state.keys);
@@ -35,7 +26,6 @@ function createSrsStore() {
     }
   }
 
-  /** apply one press outcome to a target key */
   function record(target: string | null, correct: boolean, now = Date.now()) {
     if (target === null) return;
     const s = state.keys.get(target) ?? newKeyState(target);
@@ -46,37 +36,43 @@ function createSrsStore() {
     void persist();
   }
 
-  /** load a language's state from IndexedDB */
   async function load(l: Language) {
-    if (loadedLangs.has(l)) return;
-    try {
-      const stored = await getSrs(l);
+    if (state.lang !== l || state.keys.size === 0) {
+      const local = readLocalSrs(l);
       state = {
         lang: l,
         keys:
-          stored && stored.keys?.length
-            ? new Map(stored.keys.map((k) => [k.key, k]))
+          local && local.keys?.length
+            ? new Map(local.keys.map((k) => [k.key, k]))
             : new Map(),
       };
-    } catch (err) {
-      console.warn("Failed loading SRS store:", err);
-      state = { lang: l, keys: new Map() };
     }
-    loadedLangs.add(l);
+
+    if (syncedLangs.has(l)) return;
+    syncedLangs.add(l);
+
+    void getSrs(l)
+      .then((remote) => {
+        if (!remote?.keys?.length || state.lang !== l) return;
+        const remoteMap = new Map(remote.keys.map((k) => [k.key, k]));
+        state = { lang: l, keys: mergeKeyStates(state.keys, remoteMap) };
+      })
+      .catch((err) => {
+        console.warn("Background SRS sync skipped:", err);
+      });
   }
 
-  /** write-through to IndexedDB */
   async function persist() {
     await putSrs({ lang: state.lang, keys: [...state.keys.values()] });
   }
 
   async function reset() {
     state = { lang: state.lang, keys: new Map() };
-    loadedLangs.clear();
+    syncedLangs.clear();
     try {
       await clearAllSrs();
     } catch (err) {
-      console.warn("Failed clearing SRS from DB:", err);
+      console.warn("Failed clearing SRS:", err);
     }
   }
 
@@ -95,4 +91,3 @@ function createSrsStore() {
 }
 
 export const srs = createSrsStore();
-
