@@ -2,15 +2,15 @@
 	import { type VariantProps, tv } from "tailwind-variants";
 
 	export const badgeVariants = tv({
-		base: "h-5 gap-1 rounded-full border px-2 py-0.5 font-label text-[11px] font-medium uppercase tracking-[0.05em] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&>svg]:pointer-events-none",
+		base: "inline-flex min-h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-[var(--radius-badge)] border px-2 py-0.5 font-mono text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] [&>svg]:pointer-events-none [&>svg]:size-3.5",
 		variants: {
 			variant: {
-				default: "border-[var(--color-primary)]/40 bg-primary/15 text-muted-foreground [a]:hover:bg-primary/25",
-				secondary: "border-border bg-secondary text-muted-foreground [a]:hover:bg-card",
-				destructive: "border-[var(--color-destructive)]/30 bg-[var(--color-destructive)]/10 text-[var(--color-destructive)] [a]:hover:bg-[var(--color-destructive)]/20",
-				outline: "border-border bg-transparent text-muted-foreground [a]:hover:bg-card [a]:hover:text-foreground",
-				ghost: "border-transparent text-muted-foreground hover:bg-secondary hover:text-muted-foreground",
-				link: "border-transparent text-[var(--color-secondary)] underline-offset-4 hover:underline",
+				default: "border-[var(--border-control)] bg-[var(--surface)] text-[var(--ink)]",
+				mastery: "border-[var(--core-mastery)]/40 bg-[var(--core-mastery-soft)] text-[var(--core-mastery)]",
+				signal: "border-[var(--signal-stem)]/40 bg-[var(--signal-soft)] text-[var(--signal-text)]",
+				secondary: "border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--ink-muted)]",
+				destructive: "border-[var(--core-error)]/40 bg-[var(--core-error-soft)] text-[var(--core-error)]",
+				outline: "border-[var(--border-control)] bg-transparent text-[var(--ink-muted)]",
 			},
 		},
 		defaultVariants: {

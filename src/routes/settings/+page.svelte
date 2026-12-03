@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { langs, getLang, setLang, t } from "$lib/i18n/i18n.svelte";
   import { srs } from "$lib/stores/srs.svelte.ts";
   import { progress } from "$lib/stores/progress.svelte.ts";
   import type { Language } from "$lib/i18n/i18n.svelte";
-  import { Check } from "lucide-svelte";
+  import { Check, WarningCircle } from "phosphor-svelte";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
+  import { Button } from "$lib/components/ui/button";
   import { reveal } from "$lib/actions/reveal";
 
   const flagMap: Record<Language, string> = {
@@ -20,133 +22,199 @@
     void srs.load(lang);
   }
 
-  const tints = ["accent", "accent-2", "mint", "lavender"];
-  function tint(i: number) {
-    return `color-mix(in oklch, var(--color-${tints[i % tints.length]}) 10%, var(--card))`;
-  }
-
   let resetOpen = $state(false);
   let currentSoundTheme = $state("mechanical");
+  let typingFont = $state<"ibm" | "atkinson">("ibm");
 
-  import { onMount } from "svelte";
+  function setTypingFont(font: "ibm" | "atkinson") {
+    typingFont = font;
+    if (typeof window === "undefined") return;
+    localStorage.setItem("typingFont", font);
+    if (font === "atkinson") {
+      document.documentElement.dataset.typingFont = "atkinson";
+      if (!document.getElementById("atkinson-mono-font")) {
+        const link = document.createElement("link");
+        link.id = "atkinson-mono-font";
+        link.rel = "stylesheet";
+        link.href =
+          "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&display=swap";
+        document.head.appendChild(link);
+      }
+    } else {
+      delete document.documentElement.dataset.typingFont;
+    }
+  }
+
   onMount(() => {
     currentSoundTheme = localStorage.getItem("soundTheme") || "mechanical";
+    const savedFont = localStorage.getItem("typingFont");
+    typingFont = savedFont === "atkinson" ? "atkinson" : "ibm";
   });
 </script>
 
-<!-- Hallmark · genre: playful (arcade) · macrostructure: Index-First · theme: arcade · design-system: design.md · designed-as-app -->
-<div class="mx-auto w-full max-w-2xl px-4 py-14">
-  <div class="reveal mb-10 flex flex-col gap-1.5" use:reveal>
-    <span class="mono-label">{t().settings.preferences}</span>
-    <h1 class="text-2xl font-bold tracking-[-0.02em]">{t().settings.title}</h1>
-    <p class="text-sm text-muted-foreground">{t().settings.language}</p>
+<div class="mx-auto w-full max-w-2xl px-4 py-12 sm:px-8">
+  <div class="reveal mb-10 flex flex-col items-start gap-2 border-b border-[var(--border-subtle)] pb-5" use:reveal>
+    <span class="homing-bar" aria-hidden="true"></span>
+    <h1 class="font-display text-3xl font-extrabold tracking-[-0.02em] text-[var(--ink)]">
+      {t().settings.title}
+    </h1>
+    <p class="text-sm font-medium text-[var(--ink-muted)]">
+      {t().settings.preferences}
+    </p>
   </div>
 
-  <div class="reveal-stagger flex flex-col gap-2" use:reveal>
-    {#each langs as l, i (l.id)}
-      <div class="reveal-child" style="--i: {i}">
+  <section class="flex flex-col gap-3">
+    <h2 class="font-display text-lg font-bold text-[var(--ink)]">
+      {t().settings.language}
+    </h2>
+    <div class="flex flex-col gap-2">
+      {#each langs as l (l.id)}
+        {@const selected = getLang() === l.id}
         <button
+          type="button"
           onclick={() => pick(l.id)}
-          aria-pressed={getLang() === l.id}
-          class="flex w-full items-center justify-between rounded-[12px] border px-4 py-3 text-sm font-bold transition-[transform,border-color,box-shadow] duration-150 {getLang() ===
-          l.id
-            ? 'border-[var(--color-secondary)]/60 shadow-[0_2px_0_0_var(--color-secondary)]'
-            : 'border-border text-foreground hover:-translate-y-0.5 hover:border-[var(--primary)]/50'}"
-          style={getLang() === l.id
-            ? `background: ${tint(i)}`
-            : `background: var(--card)`}
+          aria-pressed={selected}
+          class="flex min-h-12 w-full items-center justify-between rounded-[var(--radius-key)] border-[1.5px] px-4 py-3 text-sm font-semibold transition-[transform,box-shadow,border-color,background-color] duration-[70ms] active:translate-y-[1px] {selected
+            ? 'border-[var(--signal-stem)] bg-[var(--signal-soft)] text-[var(--ink)] shadow-[0_2px_0_0_var(--signal-stem)]'
+            : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink)] hover:border-[var(--border-control)]'}"
         >
-          <div class="flex items-center gap-3">
-            <img src="https://flagcdn.com/w40/{flagMap[l.id]}.png" width="24" alt={l.label} class="rounded-sm shadow-sm" />
+          <span class="flex items-center gap-3">
+            <img
+              src="https://flagcdn.com/w40/{flagMap[l.id]}.png"
+              width="24"
+              height="16"
+              alt=""
+              class="rounded-[2px]"
+            />
             <span>{l.label}</span>
-          </div>
-          {#if getLang() === l.id}
-            <span
-              class="grid h-6 w-6 place-items-center rounded-full bg-primary text-foreground shadow-[0_2px_0_0_var(--color-primary)]"
-            >
-              <Check class="h-3.5 w-3.5 stroke-[4]" />
+          </span>
+          {#if selected}
+            <span class="grid size-6 place-items-center rounded-[var(--radius-badge)] bg-[var(--signal)] text-[var(--signal-fg)]">
+              <Check weight="bold" aria-hidden="true" class="size-3.5" />
             </span>
           {/if}
         </button>
-      </div>
-    {/each}
-  </div>
+      {/each}
+    </div>
+  </section>
 
-  <div class="reveal mt-12 flex flex-col gap-1.5" use:reveal>
-    <h2 class="text-xl font-bold tracking-[-0.02em]">
+  <section class="mt-10 flex flex-col gap-3">
+    <h2 class="font-display text-lg font-bold text-[var(--ink)]">
+      Typing Stage Font
+    </h2>
+    <div class="flex flex-col gap-2">
+      {#each [
+        {
+          id: "ibm" as const,
+          label: "IBM Plex Mono (Default)",
+          desc: "Typewriter-inspired, zero ligatures, full Latin and Cyrillic coverage.",
+        },
+        {
+          id: "atkinson" as const,
+          label: "Atkinson Hyperlegible Mono (Accessibility)",
+          desc: "Exaggerated 1/I/l and 0/O disambiguation for Latin scripts.",
+        },
+      ] as fontOpt (fontOpt.id)}
+        {@const selected = typingFont === fontOpt.id}
+        <button
+          type="button"
+          onclick={() => setTypingFont(fontOpt.id)}
+          aria-pressed={selected}
+          class="flex min-h-12 w-full items-center justify-between gap-4 rounded-[var(--radius-key)] border-[1.5px] px-4 py-3 text-left transition-[transform,box-shadow,border-color,background-color] duration-[70ms] active:translate-y-[1px] {selected
+            ? 'border-[var(--signal-stem)] bg-[var(--signal-soft)] text-[var(--ink)] shadow-[0_2px_0_0_var(--signal-stem)]'
+            : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink)] hover:border-[var(--border-control)]'}"
+        >
+          <span class="flex flex-col gap-0.5">
+            <span class="text-sm font-semibold">{fontOpt.label}</span>
+            <span class="text-xs text-[var(--ink-muted)]">{fontOpt.desc}</span>
+          </span>
+          {#if selected}
+            <span class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-badge)] bg-[var(--signal)] text-[var(--signal-fg)]">
+              <Check weight="bold" aria-hidden="true" class="size-3.5" />
+            </span>
+          {/if}
+        </button>
+      {/each}
+    </div>
+  </section>
+
+  <section class="mt-10 flex flex-col gap-3">
+    <h2 class="font-display text-lg font-bold text-[var(--ink)]">
       {t().settings.soundTheme}
     </h2>
-  </div>
-  <div class="reveal-stagger mt-4 flex flex-col gap-2" use:reveal>
-    {#each [{ id: "mechanical", label: t().settings.soundMech }, { id: "arcade", label: t().settings.soundArcade }, { id: "typewriter", label: t().settings.soundType }, { id: "silent", label: t().settings.soundSilent }] as theme, i}
-      <div class="reveal-child" style="--i: {i}">
+    <div class="flex flex-col gap-2">
+      {#each [
+        { id: "mechanical", label: t().settings.soundMech },
+        { id: "arcade", label: t().settings.soundArcade },
+        { id: "typewriter", label: t().settings.soundType },
+        { id: "silent", label: t().settings.soundSilent },
+      ] as theme (theme.id)}
+        {@const selected = currentSoundTheme === theme.id}
         <button
+          type="button"
           onclick={() => {
             if (typeof window !== "undefined") {
               localStorage.setItem("soundTheme", theme.id);
-              // Force re-render of this block by assigning to a state variable
               currentSoundTheme = theme.id;
             }
           }}
-          aria-pressed={currentSoundTheme === theme.id}
-          class="flex w-full items-center justify-between rounded-[12px] border px-4 py-3 text-sm font-bold transition-[transform,border-color,box-shadow] duration-150 {currentSoundTheme ===
-          theme.id
-            ? 'border-[var(--color-secondary)]/60 shadow-[0_2px_0_0_var(--color-secondary)] bg-surface'
-            : 'border-border text-foreground hover:-translate-y-0.5 hover:border-[var(--primary)]/50 bg-surface'}"
-          style={currentSoundTheme === theme.id
-            ? `background: ${tint(i)}`
-            : `background: var(--card)`}
+          aria-pressed={selected}
+          class="flex min-h-12 w-full items-center justify-between rounded-[var(--radius-key)] border-[1.5px] px-4 py-3 text-sm font-semibold transition-[transform,box-shadow,border-color,background-color] duration-[70ms] active:translate-y-[1px] {selected
+            ? 'border-[var(--signal-stem)] bg-[var(--signal-soft)] text-[var(--ink)] shadow-[0_2px_0_0_var(--signal-stem)]'
+            : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink)] hover:border-[var(--border-control)]'}"
         >
-          {theme.label}
-          {#if currentSoundTheme === theme.id}
-            <span
-              class="grid h-6 w-6 place-items-center rounded-full bg-primary text-foreground shadow-[0_2px_0_0_var(--color-primary)]"
-            >
-              <Check class="h-3.5 w-3.5 stroke-[4]" />
+          <span>{theme.label}</span>
+          {#if selected}
+            <span class="grid size-6 place-items-center rounded-[var(--radius-badge)] bg-[var(--signal)] text-[var(--signal-fg)]">
+              <Check weight="bold" aria-hidden="true" class="size-3.5" />
             </span>
           {/if}
         </button>
+      {/each}
+    </div>
+  </section>
+
+  <section class="mt-12 rounded-[var(--radius-card)] border border-[var(--core-error)]/40 bg-[var(--core-error-soft)] p-5 sm:p-6">
+    <div class="flex items-start gap-3">
+      <WarningCircle weight="bold" aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-[var(--core-error)]" />
+      <div class="flex flex-col gap-1">
+        <h2 class="font-display text-lg font-bold text-[var(--ink)]">
+          {t().settings.resetTitle}
+        </h2>
+        <p class="text-sm text-[var(--ink-muted)]">{t().settings.resetDesc}</p>
       </div>
-    {/each}
-  </div>
+    </div>
 
-  <div class="reveal mt-16 mb-4 flex flex-col gap-1.5" use:reveal>
-    <span
-      class="font-label text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--primary)]"
-      >{t().settings.danger}</span
-    >
-    <h2 class="text-xl font-bold tracking-[-0.02em]">
-      {t().settings.resetTitle}
-    </h2>
-    <p class="text-sm text-muted-foreground">{t().settings.resetDesc}</p>
-  </div>
-
-  <AlertDialog.Root bind:open={resetOpen}>
-    <AlertDialog.Trigger
-      class="flex w-full items-center justify-center rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-4 py-3 text-sm font-bold text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/20"
-    >
-      {t().settings.reset}
-    </AlertDialog.Trigger>
-    <AlertDialog.Content>
-      <AlertDialog.Header>
-        <AlertDialog.Title>{t().settings.resetConfirm}</AlertDialog.Title>
-        <AlertDialog.Description>
-          {t().settings.resetConfirmDesc}
-        </AlertDialog.Description>
-      </AlertDialog.Header>
-      <AlertDialog.Footer>
-        <AlertDialog.Cancel>{t().settings.cancel}</AlertDialog.Cancel>
-        <AlertDialog.Action
-          variant="destructive"
-          onclick={() => {
-            progress.reset();
-            srs.reset();
-            resetOpen = false;
-          }}
-        >
-          {t().settings.reset}
-        </AlertDialog.Action>
-      </AlertDialog.Footer>
-    </AlertDialog.Content>
-  </AlertDialog.Root>
+    <div class="mt-5">
+      <AlertDialog.Root bind:open={resetOpen}>
+        <AlertDialog.Trigger class="w-full sm:w-auto">
+          {#snippet child({ props })}
+            <Button {...props} variant="destructive" class="w-full sm:w-auto">
+              {t().settings.reset}
+            </Button>
+          {/snippet}
+        </AlertDialog.Trigger>
+        <AlertDialog.Content>
+          <AlertDialog.Header>
+            <AlertDialog.Title>{t().settings.resetConfirm}</AlertDialog.Title>
+            <AlertDialog.Description>
+              {t().settings.resetConfirmDesc}
+            </AlertDialog.Description>
+          </AlertDialog.Header>
+          <AlertDialog.Footer>
+            <AlertDialog.Cancel>{t().settings.cancel}</AlertDialog.Cancel>
+            <AlertDialog.Action
+              onclick={() => {
+                void progress.reset();
+                void srs.reset();
+                resetOpen = false;
+              }}
+            >
+              {t().settings.reset}
+            </AlertDialog.Action>
+          </AlertDialog.Footer>
+        </AlertDialog.Content>
+      </AlertDialog.Root>
+    </div>
+  </section>
 </div>

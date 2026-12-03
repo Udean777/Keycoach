@@ -1,4 +1,3 @@
-<!-- Hallmark · genre: playful · macrostructure: Split Studio · design-system: design.md · designed-as-app -->
 <script lang="ts">
   import { onMount } from "svelte";
   import { progress } from "$lib/stores/progress.svelte.ts";
@@ -14,19 +13,13 @@
   import Cta from "$lib/components/home/Cta.svelte";
 
   let loaded = $derived(progress.loaded);
-  let dueCount = $state(0);
+  let loadError = $state<string | null>(null);
   let shownPct = $state(0);
 
   const lessons = compileStages();
   const total = lessons.length;
-  const unlocked = $derived(
-    lessons.filter((l) =>
-      progress.isUnlocked(
-        l.id,
-        lessons.map((x) => x.id),
-      ),
-    ),
-  );
+  const order = lessons.map((x) => x.id);
+
   const doneCount = $derived(
     Object.values(progress.lessons).filter((p) => (p.stars ?? 0) >= 1).length,
   );
@@ -34,11 +27,12 @@
   const next = $derived(
     lessons.find(
       (l) =>
-        progress.isUnlocked(
-          l.id,
-          lessons.map((x) => x.id),
-        ) && (progress.get(l.id)?.stars ?? 0) < 1,
+        progress.isUnlocked(l.id, order) &&
+        (progress.get(l.id)?.stars ?? 0) < 1,
     ),
+  );
+  const dueCount = $derived(
+    dueKeys(srs.states, lessons[lessons.length - 1]?.keys ?? [], Date.now()).length,
   );
 
   $effect(() => {
@@ -51,7 +45,7 @@
       return;
     }
     const start = performance.now();
-    const dur = 1200;
+    const dur = 600;
     let raf = 0;
     const step = (t: number) => {
       const e = Math.min(1, (t - start) / dur);
@@ -63,39 +57,59 @@
     return () => cancelAnimationFrame(raf);
   });
 
-  onMount(async () => {
+  async function initHome() {
+    loadError = null;
     try {
       await progress.load();
-      const lang = getLang();
-      await srs.load(lang);
-      const due = dueKeys(
-        srs.states,
-        lessons[lessons.length - 1]?.keys ?? [],
-        Date.now(),
-      );
-      dueCount = due.length;
+      await srs.load(getLang());
     } catch (err) {
       console.error("Error initializing homepage:", err);
+      loadError = "Local progress could not be loaded. You can still start a lesson right away.";
     }
-  });
+  }
+
+  onMount(initHome);
 </script>
 
 {#if !loaded}
-  <div class="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 sm:px-8 py-16">
-    <div class="flex flex-col gap-3">
-      <Skeleton class="h-4 w-32 rounded-full" />
-      <Skeleton class="h-12 w-3/4" />
-      <Skeleton class="h-5 w-1/3" />
+  <div
+    class="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-14 sm:px-8"
+    aria-busy="true"
+    aria-label="Loading your typing progress"
+  >
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+      <div class="flex flex-col gap-4">
+        <Skeleton class="h-14 w-4/5 rounded-[var(--radius-key)]" />
+        <Skeleton class="h-6 w-2/3 rounded-[var(--radius-badge)]" />
+        <div class="mt-2 flex gap-3">
+          <Skeleton class="h-12 w-48 rounded-[var(--radius-key)]" />
+        </div>
+      </div>
+      <Skeleton class="h-64 w-full rounded-[var(--radius-card)]" />
     </div>
-    <Skeleton class="h-72 w-full rounded-2xl" />
-    <Skeleton class="h-24 w-full rounded-2xl" />
+    <Skeleton class="h-72 w-full rounded-[var(--radius-card)]" />
   </div>
 {:else}
-  <div class="mx-auto flex w-full max-w-7xl flex-col px-4 sm:px-8">
+  <div class="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-8">
+    {#if loadError}
+      <div
+        role="alert"
+        class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--core-error)]/40 bg-[var(--core-error-soft)] px-4 py-3 text-sm font-medium text-[var(--core-error)]"
+      >
+        <span>{loadError}</span>
+        <button
+          type="button"
+          onclick={initHome}
+          class="rounded-[var(--radius-badge)] border border-[var(--core-error)] px-3 py-1 text-xs font-bold hover:bg-[var(--core-error)] hover:text-[var(--core-error-fg)]"
+        >
+          Retry
+        </button>
+      </div>
+    {/if}
     <Hero {next} {dueCount} {total} {doneCount} {shownPct} />
-    <Features />
     <InteractiveDemo />
-    <Curriculum {lessons} {unlocked} />
+    <Features />
+    <Curriculum {lessons} {doneCount} />
     <Cta {next} />
   </div>
 {/if}

@@ -1,33 +1,16 @@
 import type { CompiledLesson } from "./curriculum";
 import { DICTIONARIES, type LanguageCode } from "./dictionaries";
+import { getFingerForKey } from "./fingers";
 
-/**
- * Build the target text for a lesson.
- * - drill: syllable-shaped combos (3-7 chars) from this stage's focus keys
- * - word:  real short words restricted to learned keys
- * - sentence: full sentence (en/id/es/de/ru) using full keyboard
- */
-
-/** drill cycles each available word; never fewer than this many combos */
 const MIN_DRILL_COUNT = 10;
 
 export interface GenerateOptions {
   lesson: CompiledLesson;
   lang: LanguageCode;
-  /** reserved — future per-key weighting for drills */
-  weights?: Record<string, number>;
   srs?: Map<string, unknown>;
   now?: number;
 }
 
-function pick<T>(arr: T[], i: number): T {
-  return arr[i % arr.length];
-}
-
-/** combos built as pronounceable syllable shapes instead of random letter salad */
-// generateLetterCombos removed to favor 4-letter synthetic permutations for drills
-
-/** build the list of target words (space-separated source text, then split) */
 export function generateWords(opts: GenerateOptions): string[] {
   const { lesson, lang } = opts;
 
@@ -36,24 +19,66 @@ export function generateWords(opts: GenerateOptions): string[] {
     return s[Math.floor(Math.random() * s.length)].split(" ").filter(Boolean);
   }
 
-  const allowed = new Set(
-    (lesson.mode === "drill" ? lesson.focus : lesson.keys).filter((k) =>
-      /[a-z;,\.\/]/.test(k),
-    ),
+  const focusKeys = Array.from(
+    new Set(lesson.focus.filter((k) => /[a-z;,\.\/]/.test(k))),
   );
+  const learnedKeys = Array.from(
+    new Set(lesson.keys.filter((k) => /[a-z;,\.\/]/.test(k))),
+  );
+  const allowed = new Set(lesson.mode === "drill" ? focusKeys : learnedKeys);
 
   if (lesson.mode === "drill") {
     const target = lesson.count > 0 ? lesson.count : MIN_DRILL_COUNT;
-    const keys = Array.from(allowed);
+    const focusFingers = new Set(
+      focusKeys.map((k) => getFingerForKey(k, "qwerty")).filter(Boolean),
+    );
+
+    // Pair single-finger reach stages (e.g. tgb, yhn) with learned companion fingers on the same hand.
+    const companionByFinger = new Map<string, string[]>();
+    if (focusFingers.size === 1) {
+      for (const k of learnedKeys) {
+        const finger = getFingerForKey(k, "qwerty");
+        if (!finger || focusFingers.has(finger)) continue;
+        const bucket = companionByFinger.get(finger) ?? [];
+        bucket.push(k);
+        companionByFinger.set(finger, bucket);
+      }
+    }
+    const companionFingers = Array.from(companionByFinger.keys());
+
     const out = new Set<string>();
     let attempts = 0;
     while (out.size < target && attempts < 1000) {
       attempts++;
-      let word = "";
-      for (let i = 0; i < 4; i++) {
-        word += keys[Math.floor(Math.random() * keys.length)];
+      let chars: string[];
+      if (focusFingers.size === 1 && companionFingers.length > 0) {
+        const fA = companionFingers[out.size % companionFingers.length];
+        const fB = companionFingers[(out.size + 1) % companionFingers.length];
+        const poolA = companionByFinger.get(fA)!;
+        const poolB = companionByFinger.get(fB)!;
+        const pickKey = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
+        chars = [
+          pickKey(focusKeys),
+          pickKey(poolA),
+          pickKey(focusKeys),
+          pickKey(poolB),
+        ];
+        if (Math.random() < 0.5) [chars[0], chars[1]] = [chars[1], chars[0]];
+        if (Math.random() < 0.5) [chars[2], chars[3]] = [chars[3], chars[2]];
+      } else {
+        const keys = Array.from(allowed);
+        chars = Array.from(
+          { length: 4 },
+          () => keys[Math.floor(Math.random() * keys.length)],
+        );
+        if (focusFingers.size >= 2) {
+          const usedFingers = new Set(
+            chars.map((k) => getFingerForKey(k, "qwerty")).filter(Boolean),
+          );
+          if (usedFingers.size < 2) continue;
+        }
       }
-      out.add(word);
+      out.add(chars.join(""));
     }
     return Array.from(out);
   }

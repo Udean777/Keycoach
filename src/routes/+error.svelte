@@ -1,33 +1,21 @@
 <script lang="ts">
-  import { page } from "$app/stores";
+  import { page } from "$app/state";
   import { Button } from "$lib/components/ui/button";
-  import { reveal } from "$lib/actions/reveal";
   import { t } from "$lib/i18n/i18n.svelte";
 </script>
 
-<!-- Hallmark · genre: playful (arcade) · macrostructure: Centered-Hero · theme: arcade · design-system: design.md -->
-<div
-  class="reveal-stagger mx-auto flex w-full max-w-md flex-col items-center justify-center gap-6 px-4 py-32 text-center"
-  use:reveal
->
-  <div
-    class="reveal-child mb-4 flex flex-col items-center gap-2"
-    style="--i: 0"
-  >
-    <img
-      src="/logo.webp"
-      alt={t().app.name}
-      class="h-14 w-14 rounded-2xl object-cover shadow-[0_4px_16px_-4px_var(--color-primary)]"
-    />
-    <h1 class="text-4xl font-bold tracking-[-0.02em] text-foreground">
-      {$page.status}
+<div class="mx-auto flex w-full max-w-md flex-col items-center justify-center px-4 py-24 text-center">
+  <div class="flex w-full flex-col items-center gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-8">
+    <span class="homing-bar" aria-hidden="true"></span>
+    <span class="font-mono text-4xl font-semibold tabular-nums text-[var(--ink)]">
+      {page.status}
+    </span>
+    <h1 class="font-display text-xl font-bold text-[var(--ink)]">
+      {page.error?.message ?? "Page not found or an unexpected error occurred."}
     </h1>
-    <p class="text-lg text-muted-foreground">
-      {$page.error?.message ?? "Page not found or an error occurred."}
-    </p>
+    <div class="mt-3 flex flex-wrap justify-center gap-3">
+      <Button href="/lessons">{t().nav.lessons}</Button>
+      <Button variant="outline" href="/">{t().nav.home}</Button>
+    </div>
   </div>
-
-  <span class="reveal-child" style="--i: 1">
-    <Button href="/" size="lg" class="px-6 py-3">Return Home</Button>
-  </span>
 </div>

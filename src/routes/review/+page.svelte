@@ -1,8 +1,6 @@
 <script lang="ts">
-  // SRS review mode: practices the keys currently due for review using all
-  // learned keys.
   import { onMount } from "svelte";
-  import { Check } from "lucide-svelte";
+  import { Check, ArrowsClockwise, ArrowRight } from "phosphor-svelte";
   import { compileStages } from "$lib/core/curriculum";
   import { generateWords } from "$lib/core/generate";
   import { dueKeys } from "$lib/srs/srs";
@@ -22,6 +20,7 @@
   let words = $state<string[]>([]);
   let started = $state(false);
   let finished = $state(false);
+  let loadError = $state<string | null>(null);
   let loaded = $derived(progress.loaded);
 
   function buildReview(): string[] {
@@ -29,7 +28,7 @@
     const reviewLesson = {
       id: "review",
       keys: allKeys,
-      focus: allKeys,
+      focus: due.length > 0 ? due : allKeys,
       mode: "drill" as const,
       count: 20,
     };
@@ -37,14 +36,20 @@
   }
 
   async function init() {
-    await progress.load();
-    await srs.load(getLang());
-    const now = Date.now();
-    const dueList = dueKeys(srs.states, allKeys, now).map((s) => s.key);
-    due = dueList;
-    if (dueList.length > 0) {
-      words = buildReview();
-      started = true;
+    loadError = null;
+    try {
+      await progress.load();
+      await srs.load(getLang());
+      const now = Date.now();
+      const dueList = dueKeys(srs.states, allKeys, now).map((s) => s.key);
+      due = dueList;
+      if (dueList.length > 0) {
+        words = buildReview();
+        started = true;
+      }
+    } catch (err) {
+      console.error("Failed loading review queue:", err);
+      loadError = "Could not load your SRS review queue. Please try reloading.";
     }
   }
 
@@ -56,89 +61,113 @@
   onMount(init);
 </script>
 
-<!-- Hallmark · genre: playful (arcade) · macrostructure: Workbench · theme: arcade · design-system: design.md · designed-as-app -->
-<div class="mx-auto w-full max-w-4xl px-4 py-14">
-  <div class="reveal mb-10 flex flex-col gap-1.5" use:reveal>
-    <span class="mono-label">{t().review.eyebrow}</span>
-    <h1 class="text-2xl font-bold tracking-[-0.02em]">{t().review.title}</h1>
-    <p class="text-sm text-muted-foreground">{t().review.subtitle}</p>
+<div class="mx-auto w-full max-w-4xl px-4 py-12 sm:px-8">
+  <div class="reveal mb-8 flex flex-col items-start gap-2 border-b border-[var(--border-subtle)] pb-5" use:reveal>
+    <span class="homing-bar" aria-hidden="true"></span>
+    <h1 class="font-display text-3xl font-extrabold tracking-[-0.02em] text-[var(--ink)]">
+      {t().review.title}
+    </h1>
+    <p class="text-sm font-medium text-[var(--ink-muted)]">{t().review.subtitle}</p>
   </div>
 
-  {#if !loaded}
-    <div class="mt-12 flex flex-col gap-4">
-      <div class="flex justify-between px-4">
-        <Skeleton class="h-4 w-16" />
-        <Skeleton class="h-4 w-16" />
-      </div>
-      <div
-        class="rounded-[12px] border border-border bg-card p-8 flex flex-col gap-2"
-      >
-        <Skeleton class="h-4 w-full" />
-        <Skeleton class="h-4 w-[90%]" />
-        <Skeleton class="h-4 w-[80%]" />
-        <Skeleton class="h-4 w-[70%]" />
-      </div>
+  {#if loadError}
+    <div
+      role="alert"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--core-error)]/40 bg-[var(--core-error-soft)] p-5 text-sm font-medium text-[var(--core-error)]"
+    >
+      <span>{loadError}</span>
+      <Button variant="outline" size="sm" onclick={init}>Reload Review Queue</Button>
+    </div>
+  {:else if !loaded}
+    <div class="mt-8 flex flex-col gap-4" aria-busy="true" aria-label="Loading SRS review queue">
+      <Skeleton class="h-6 w-48 rounded-[var(--radius-badge)]" />
+      <Skeleton class="h-64 w-full rounded-[var(--radius-card)]" />
     </div>
   {:else if !started && !finished}
     <div
-      class="reveal flex flex-col gap-8 rounded-[12px] border border-border bg-card p-8 text-center text-sm text-muted-foreground"
+      class="reveal flex flex-col gap-6 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-6 text-center sm:p-8"
       use:reveal
     >
-      <div class="flex flex-col gap-2 mb-4">
-        <h3 class="text-lg font-bold text-foreground">Heatmap Stats</h3>
-        <p class="text-xs">
-          <span class="inline-block w-3 h-3 bg-[var(--color-primary)]/20 border border-[var(--color-primary)] rounded-sm mr-1"></span> Mastered
-          <span class="inline-block w-3 h-3 bg-[var(--color-secondary)]/20 border border-[var(--color-secondary)] rounded-sm ml-3 mr-1"></span> Learning
-          <span class="inline-block w-3 h-3 bg-[var(--primary)]/20 border border-[var(--primary)] rounded-sm ml-3 mr-1"></span> Struggling
-        </p>
+      <div class="flex flex-col items-center gap-2">
+        <h2 class="font-display text-lg font-bold text-[var(--ink)]">
+          SRS Key Mastery Heatmap
+        </h2>
+        <div class="flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-[var(--ink-muted)]">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-3 rounded-[3px] border border-[var(--core-mastery)] bg-[var(--core-mastery-soft)]" aria-hidden="true"></span>
+            Mastered
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-3 rounded-[3px] border border-[var(--signal-text)] bg-[var(--signal-soft)]" aria-hidden="true"></span>
+            Learning
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-3 rounded-[3px] border border-[var(--core-error)] bg-[var(--core-error-soft)]" aria-hidden="true"></span>
+            Due / Weak
+          </span>
+        </div>
       </div>
+
       <div class="pointer-events-none">
         <Keyboard learnedKeys={allKeys} showHeatmap={true} />
       </div>
-      <div class="mt-4">
-        <p>{t().review.nothing}</p>
-        <Button variant="link" href="/" class="mt-4 text-[var(--color-secondary)]">
-          ← {t().review.back}
-        </Button>
+
+      <div class="border-t border-[var(--border-subtle)] pt-6">
+        <p class="text-sm font-semibold text-[var(--ink)]">{t().review.nothing}</p>
+        <div class="mt-5 flex flex-wrap justify-center gap-3">
+          <Button href="/lessons">
+            <span>{t().nav.lessons}</span>
+            <ArrowRight weight="bold" aria-hidden="true" class="size-4" />
+          </Button>
+          <Button variant="outline" href="/freestyle">
+            <span>{t().nav.freestyle}</span>
+          </Button>
+        </div>
       </div>
     </div>
   {:else if finished}
     <div
-      class="animate-result-in mx-auto w-full max-w-4xl rounded-[12px] border border-border bg-card p-8 text-center shadow-[0_12px_32px_-16px_color-mix(in_oklch,var(--foreground)_20%,transparent)]"
+      class="animate-result-in mx-auto w-full rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-6 text-center sm:p-8"
     >
-      <div class="animate-star-pop flex justify-center text-4xl text-[var(--color-primary)]">
-        <Check class="h-12 w-12 stroke-[3]" />
+      <div class="animate-star-pop mx-auto grid size-14 place-items-center rounded-[var(--radius-card)] border border-[var(--core-mastery)] bg-[var(--core-mastery-soft)] text-[var(--core-mastery)]">
+        <Check weight="bold" aria-hidden="true" class="size-7" />
       </div>
-      <h2 class="mt-3 mb-8 text-xl font-bold tracking-[-0.02em]">
+      <h2 class="mt-4 font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--ink)]">
         {t().review.done}
       </h2>
-      
-      <div class="flex flex-col gap-2 mb-4">
-        <h3 class="text-lg font-bold text-foreground">Heatmap Stats</h3>
-        <p class="text-xs">
-          <span class="inline-block w-3 h-3 bg-[var(--color-primary)]/20 border border-[var(--color-primary)] rounded-sm mr-1"></span> Mastered
-          <span class="inline-block w-3 h-3 bg-[var(--color-secondary)]/20 border border-[var(--color-secondary)] rounded-sm ml-3 mr-1"></span> Learning
-          <span class="inline-block w-3 h-3 bg-[var(--primary)]/20 border border-[var(--primary)] rounded-sm ml-3 mr-1"></span> Struggling
-        </p>
+
+      <div class="mt-6 flex flex-col items-center gap-2">
+        <h3 class="font-mono text-xs font-semibold text-[var(--ink-muted)]">
+          Updated SRS Key Mastery
+        </h3>
+        <div class="flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-[var(--ink-muted)]">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-3 rounded-[3px] border border-[var(--core-mastery)] bg-[var(--core-mastery-soft)]" aria-hidden="true"></span>
+            Mastered
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-3 rounded-[3px] border border-[var(--signal-text)] bg-[var(--signal-soft)]" aria-hidden="true"></span>
+            Learning
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-3 rounded-[3px] border border-[var(--core-error)] bg-[var(--core-error-soft)]" aria-hidden="true"></span>
+            Due / Weak
+          </span>
+        </div>
       </div>
-      <div class="pointer-events-none w-full max-w-3xl mx-auto mb-8">
+
+      <div class="pointer-events-none mx-auto mt-4 w-full max-w-3xl">
         <Keyboard learnedKeys={allKeys} showHeatmap={true} />
       </div>
 
-      <div class="mt-8 flex justify-center gap-3">
-        <Button
-          variant="outline"
-          href="/"
-          class="px-4 py-2"
-        >
-          {t().nav.home}
+      <div class="mt-7 flex flex-wrap justify-center gap-3">
+        <Button variant="outline" onclick={replay}>
+          <ArrowsClockwise weight="bold" aria-hidden="true" class="size-4" />
+          <span>{t().lesson.again}</span>
         </Button>
-        <Button
-          variant="outline"
-          onclick={replay}
-          class="px-4 py-2"
-        >
-          {t().lesson.again}
+        <Button href="/lessons">
+          <span>{t().nav.lessons}</span>
+          <ArrowRight weight="bold" aria-hidden="true" class="size-4" />
         </Button>
       </div>
     </div>

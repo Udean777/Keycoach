@@ -1,13 +1,10 @@
 <script lang="ts">
-  // Renders the target words with inline correctness + caret.
-  // `boxed` (drill): each word is shown as its own combo box; only a small
-  // sliding window renders at once so the whole lesson isn't revealed ahead.
-interface Props {
+  interface Props {
     words: string[];
     typedWords: string[];
     currentWordIndex: number;
     boxed?: boolean;
-    errorTick?: number; // increments per wrong key — retriggers shake animation
+    errorTick?: number;
   }
   let {
     words,
@@ -25,25 +22,21 @@ interface Props {
       scrollTop = 0;
     } else if (activeWordEl) {
       const top = activeWordEl.offsetTop;
-      // offsetHeight is the height of the word, we add gap-y (4px)
-      const lh = activeWordEl.offsetHeight + 4; 
-      
-      // If active word is below the 2nd visible line, scroll down
+      const lh = activeWordEl.offsetHeight + 6;
       if (top >= scrollTop + lh * 2) {
         scrollTop = top - lh;
-      } 
-      // If user backspaced to a line above visible area, scroll up
-      else if (top < scrollTop) {
+      } else if (top < scrollTop) {
         scrollTop = top;
       }
     }
   });
+
   function trackCurrent(node: HTMLElement, isCurrent: boolean) {
     if (isCurrent) activeWordEl = node;
     return {
       update(newIsCurrent: boolean) {
         if (newIsCurrent) activeWordEl = node;
-      }
+      },
     };
   }
 </script>
@@ -56,30 +49,37 @@ interface Props {
     return typed.length;
   })()}
   <div class="flex flex-wrap justify-center gap-3">
-    {#each word.split("") as ch, ci (ci === active && typed[ci] !== ch ? `${ci}-w${errorTick}` : ci)}
+    {#each word.split("") as ch, ci (ci === active && typed[ci] !== undefined && typed[ci] !== ch ? `${ci}-w${errorTick}` : ci)}
       {@const typedCh = typed[ci]}
       {@const done = ci < active}
       {@const wrong = typedCh !== undefined && typedCh !== ch}
-      {@const cls = wrong
-        ? 'animate-shake border-[var(--color-destructive)] bg-[var(--color-destructive)]/15 text-[var(--color-destructive)]'
-        : done
-          ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
-          : ci === active
-            ? 'scale-110 border-[var(--primary)] bg-primary/10 text-primary shadow-[0_0_0_3px_var(--primary)]/15'
-            : 'border-border bg-card text-muted-foreground/40'}
+      {@const isCurrent = ci === active && !wrong}
       <div
-        class="flex h-16 w-14 items-center justify-center rounded-[20px] border-2 text-3xl font-bold transition-[transform,border-color,background-color,color] {cls}"
-        >{ch}
+        class="relative flex h-16 w-14 items-center justify-center rounded-[var(--radius-key)] border-2 font-[family-name:var(--font-typing)] text-3xl font-semibold transition-[transform,border-color,background-color,color] duration-100 {wrong
+          ? 'animate-shake border-[var(--core-error)] bg-[var(--core-error-soft)] text-[var(--core-error)] underline decoration-2 underline-offset-4'
+          : done
+            ? 'border-[var(--core-mastery)] bg-[var(--core-mastery-soft)] text-[var(--core-mastery)]'
+            : isCurrent
+              ? 'border-[var(--signal-stem)] bg-[var(--signal-soft)] text-[var(--ink)] shadow-[0_3px_0_0_var(--signal-stem)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg)] text-[var(--ink-muted)]'}"
+      >
+        <span>{ch}</span>
+        {#if isCurrent}
+          <span
+            class="homing-bar absolute bottom-1.5 left-1/2 -translate-x-1/2"
+            aria-hidden="true"
+          ></span>
+        {/if}
       </div>
-      {/each}
-    </div>
-  {:else}
+    {/each}
+  </div>
+{:else}
   <div
-    class="relative w-full select-none overflow-hidden text-2xl leading-[1.7] tracking-wide sm:text-[30px]"
-    style="height: 150px; mask-image: linear-gradient(to bottom, black 60%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);"
+    class="relative mx-auto w-full max-w-[52ch] select-none overflow-hidden font-[family-name:var(--font-typing)] text-[clamp(1.375rem,2.2vw,1.875rem)] font-medium leading-[1.75] tracking-[0.02em]"
+    style="height: 162px; mask-image: linear-gradient(to bottom, black 68%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 68%, transparent 100%);"
   >
-    <div 
-      class="flex flex-wrap gap-x-4 gap-y-1 transition-transform duration-200"
+    <div
+      class="flex flex-wrap gap-x-4 gap-y-1.5 transition-transform duration-150 ease-[var(--ease-settle)]"
       style="transform: translateY(-{scrollTop}px)"
     >
       {#each words as word, wi (wi)}
@@ -87,36 +87,41 @@ interface Props {
         {@const isCurrent = wi === currentWordIndex}
         {@const wordState =
           wi < currentWordIndex ? "done" : isCurrent ? "current" : "future"}
-        <span 
-          class="flex"
-          use:trackCurrent={isCurrent}
-        >
+        {@const activeCharIdx = (() => {
+          if (!isCurrent) return -1;
+          for (let i = 0; i < typed.length; i++) if (typed[i] !== word[i]) return i;
+          return typed.length;
+        })()}
+        <span class="flex" use:trackCurrent={isCurrent}>
           {#each word.split("") as ch, ci (isCurrent && typed[ci] !== undefined && typed[ci] !== ch ? `${ci}-w${errorTick}` : `${ci}`)}
             {@const tch = typed[ci]}
             {@const isWrong = wordState === "current" && tch !== undefined && tch !== ch}
             <span
-              class="relative transition-colors {wordState === 'done'
-                ? 'text-[var(--color-primary)]'
+              class="relative rounded-[3px] transition-colors duration-75 {wordState === 'done'
+                ? 'text-[var(--core-mastery)]'
                 : isCurrent
                   ? tch === undefined
-                    ? 'text-muted-foreground'
+                    ? 'text-[var(--ink)]'
                     : tch === ch
-                      ? 'text-[var(--color-primary)]'
-                      : 'animate-shake text-[var(--color-destructive)]'
-                  : 'text-muted-foreground/40'}"
+                      ? 'text-[var(--core-mastery)]'
+                      : 'animate-shake bg-[var(--core-error-soft)] text-[var(--core-error)] underline decoration-2 underline-offset-4'
+                  : 'text-[var(--ink-muted)]'}"
             >
-              {#if isCurrent && ci === typed.length}
+              {#if isCurrent && ci === activeCharIdx}
                 <span
-                  class="absolute -left-[1px] top-[6%] h-[82%] w-[2px] animate-pulse rounded bg-primary"
+                  class="absolute inset-x-0 bottom-[3px] h-[3px] rounded-[2px] bg-[var(--signal)]"
+                  aria-hidden="true"
                 ></span>
               {/if}
               {ch}
             </span>
           {/each}
           {#if typed.length > word.length}
-            <span class="text-[var(--color-destructive)]"
-              >{typed.slice(word.length)}</span
+            <span
+              class="rounded-[3px] bg-[var(--core-error-soft)] text-[var(--core-error)] underline decoration-2 underline-offset-4"
             >
+              {typed.slice(word.length)}
+            </span>
           {/if}
         </span>
       {/each}

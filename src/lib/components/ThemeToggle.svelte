@@ -1,11 +1,25 @@
 <script lang="ts">
   import { Button } from "$lib/components/ui/button";
-  import { Sun, Moon } from "lucide-svelte";
+  import { Sun, Moon } from "phosphor-svelte";
   import { toggleMode } from "mode-watcher";
 </script>
 
-<Button variant="ghost" size="icon" onclick={toggleMode} class="h-8 w-8 rounded-full" aria-label="Toggle Theme">
-  <Moon class="h-[1rem] w-[1rem] rotate-0 scale-100 transition-[transform,opacity] dark:-rotate-90 dark:scale-0" />
-  <Sun class="absolute h-[1rem] w-[1rem] rotate-90 scale-0 transition-[transform,opacity] dark:rotate-0 dark:scale-100" />
-  <span class="sr-only">Toggle theme</span>
+<Button
+  variant="outline"
+  size="icon"
+  onclick={toggleMode}
+  class="relative shadow-[0_2px_0_0_var(--border-control)] [@media(hover:hover)]:hover:shadow-[0_3px_0_0_var(--border-control)] active:translate-y-[1px] active:shadow-[0_1px_0_0_var(--border-control)]"
+  aria-label="Toggle color theme"
+>
+  <Moon
+    weight="bold"
+    aria-hidden="true"
+    class="size-4 rotate-0 scale-100 transition-[transform,opacity] duration-150 dark:-rotate-90 dark:scale-0"
+  />
+  <Sun
+    weight="bold"
+    aria-hidden="true"
+    class="absolute size-4 rotate-90 scale-0 transition-[transform,opacity] duration-150 dark:rotate-0 dark:scale-100"
+  />
+  <span class="sr-only">Toggle color theme</span>
 </Button>

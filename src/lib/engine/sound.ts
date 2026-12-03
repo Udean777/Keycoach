@@ -1,4 +1,3 @@
-// src/lib/engine/sound.ts
 const getAudioCtx = () => {
   if (typeof window === "undefined") return null;
   // @ts-ignore
@@ -8,17 +7,11 @@ const getAudioCtx = () => {
 
 let audioCtx: AudioContext | null = null;
 
-export type SoundTheme = "mechanical" | "arcade" | "typewriter" | "silent";
+type SoundTheme = "mechanical" | "arcade" | "typewriter" | "silent";
 
-export function getSoundTheme(): SoundTheme {
+function getSoundTheme(): SoundTheme {
   if (typeof window === "undefined") return "mechanical";
   return (localStorage.getItem("soundTheme") as SoundTheme) || "mechanical";
-}
-
-export function setSoundTheme(theme: SoundTheme) {
-  if (typeof window !== "undefined") {
-    localStorage.setItem("soundTheme", theme);
-  }
 }
 
 export function playTick(combo: number = 0) {
@@ -64,8 +57,7 @@ export function playTick(combo: number = 0) {
     return;
   }
 
-  // default: mechanical
-  // 1. The "Thock" (low frequency body resonance)
+  // Low-frequency body thock layered with bandpass plastic switch noise.
   const osc = audioCtx.createOscillator();
   const oscGain = audioCtx.createGain();
   
@@ -79,8 +71,7 @@ export function playTick(combo: number = 0) {
   osc.connect(oscGain);
   oscGain.connect(audioCtx.destination);
   
-  // 2. The "Click/Clack" (high frequency plastic switch noise)
-  const bufferSize = Math.floor(audioCtx.sampleRate * 0.05); // 50ms
+  const bufferSize = Math.floor(audioCtx.sampleRate * 0.05);
   const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < bufferSize; i++) {
@@ -92,7 +83,6 @@ export function playTick(combo: number = 0) {
   
   const filter = audioCtx.createBiquadFilter();
   filter.type = "bandpass";
-  // Randomize the frequency slightly so each keystroke sounds natural
   filter.frequency.setValueAtTime(1200 + Math.random() * 800, time);
   filter.Q.value = 1.2;
   
@@ -110,6 +100,7 @@ export function playTick(combo: number = 0) {
 }
 
 export function playError() {
+  if (getSoundTheme() === "silent") return;
   if (!audioCtx) audioCtx = getAudioCtx();
   if (!audioCtx) return;
 
