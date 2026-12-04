@@ -12,9 +12,12 @@
   } from "phosphor-svelte";
   import { page } from "$app/state";
   import { ModeWatcher } from "mode-watcher";
+  import KeyboardModeSelect from "$lib/components/KeyboardModeSelect.svelte";
+  import { keyboardMode } from "$lib/stores/keyboard-mode.svelte";
+  import { Button } from "$lib/components/ui/button";
   import ThemeToggle from "$lib/components/ThemeToggle.svelte";
   import * as Select from "$lib/components/ui/select";
-  import { t, langs, getLang, setLang } from "$lib/i18n/i18n.svelte";
+  import { t, langs, getLang, setLang, stageTitle } from "$lib/i18n/i18n.svelte";
   import { srs } from "$lib/stores/srs.svelte.ts";
   import { compileStages } from "$lib/core/curriculum";
   import { dueKeys } from "$lib/srs/srs";
@@ -93,11 +96,13 @@
         title: `${t().settings.title} | ${name()}`,
         desc: t().settings.language,
       };
-    if (p.startsWith("/lessons/"))
+    if (p.startsWith("/lessons/")) {
+      const stageId = p.slice("/lessons/".length);
       return {
-        title: `${t().lesson.keys} | ${name()}`,
+        title: `${stageTitle(stageId)} | ${name()}`,
         desc: t().lesson.goals,
       };
+    }
     return { title: name(), desc: tagline() };
   };
   const canonical = () => origin() + path();
@@ -118,6 +123,17 @@
     { href: "/settings", label: () => t().settings.title, icon: GearSix },
   ];
 
+  function needsPhysicalKeyboard(href: string) {
+    return href === "/review" || href === "/lessons" || href.startsWith("/lessons/");
+  }
+
+  const visibleLinks = $derived(links.filter(
+    ({ href }) => keyboardMode.current === "physical" || !needsPhysicalKeyboard(href),
+  ));
+  const showKeyboardGate = $derived(
+    keyboardMode.current === "screen" && needsPhysicalKeyboard(page.url.pathname),
+  );
+
   function isActive(href: string): boolean {
     const current = page.url.pathname;
     if (href === "/") return current === "/";
@@ -127,6 +143,15 @@
   let { children } = $props();
   let menuOpen = $state(false);
   let menuTrigger = $state<HTMLButtonElement | null>(null);
+  let mobileNav = $state<HTMLElement | null>(null);
+
+  function openMenu() {
+    menuOpen = true;
+    queueMicrotask(() => {
+      const firstLink = mobileNav?.querySelector<HTMLElement>("a, button");
+      firstLink?.focus();
+    });
+  }
 
   function closeMenu(restoreFocus = false) {
     if (!menuOpen) return;
@@ -174,6 +199,12 @@
 <ModeWatcher />
 
 <div class="flex min-h-screen flex-col overflow-x-clip bg-[var(--bg)] text-[var(--ink)]">
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[var(--radius-key)] focus:border-[1.5px] focus:border-[var(--border-control)] focus:bg-[var(--surface-elevated)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--ink)] focus:shadow-[0_3px_0_0_var(--border-control)]"
+  >
+    {t().ui.skipToContent}
+  </a>
   <header class="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg)]">
     <div class="mx-auto flex min-h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 py-2 sm:px-8">
       <a
@@ -194,8 +225,8 @@
         <span class="text-lg">{t().app.name}</span>
       </a>
 
-      <nav aria-label="Main navigation" class="hidden items-center gap-1 md:flex">
-        {#each links as link (link.href)}
+      <nav aria-label={t().ui.mainNav} class="hidden items-center gap-1 lg:flex">
+        {#each visibleLinks as link (link.href)}
           {@const active = isActive(link.href)}
           <a
             href={link.href}
@@ -269,11 +300,11 @@
         <button
           bind:this={menuTrigger}
           type="button"
-          onclick={() => (menuOpen = !menuOpen)}
+          onclick={() => (menuOpen ? closeMenu(true) : openMenu())}
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-          class="grid size-11 place-items-center rounded-[var(--radius-key)] border-[1.5px] border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink)] shadow-[0_2px_0_0_var(--border-control)] active:translate-y-[1px] active:shadow-none md:hidden"
+          aria-label={menuOpen ? t().ui.closeMenu : t().ui.openMenu}
+          class="grid size-11 place-items-center rounded-[var(--radius-key)] border-[1.5px] border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink)] shadow-[0_2px_0_0_var(--border-control)] active:translate-y-[1px] active:shadow-none lg:hidden"
         >
           {#if menuOpen}
             <X weight="bold" aria-hidden="true" class="size-5" />
@@ -286,13 +317,14 @@
 
     {#if menuOpen}
       <nav
+        bind:this={mobileNav}
         id="mobile-nav"
-        aria-label="Mobile navigation"
+        aria-label={t().ui.mobileNav}
         transition:fly={{ y: -8, duration: 160 }}
-        class="border-t border-[var(--border-subtle)] bg-[var(--bg)] md:hidden"
+        class="border-t border-[var(--border-subtle)] bg-[var(--bg)] lg:hidden"
       >
         <div class="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3 sm:px-8">
-          {#each links as link (link.href)}
+          {#each visibleLinks as link (link.href)}
             {@const active = isActive(link.href)}
             <a
               href={link.href}
@@ -320,13 +352,31 @@
               </span>
             </a>
           {/each}
+          <div class="px-3 pt-2"><KeyboardModeSelect /></div>
         </div>
       </nav>
     {/if}
   </header>
 
-  <main class="flex-1">
-    {@render children()}
+  <main id="main-content" class="flex-1">
+    {#if showKeyboardGate}
+      <section class="mx-auto flex max-w-2xl flex-col items-start gap-4 px-4 py-12 sm:px-8">
+        <h1 class="font-display text-3xl font-bold">
+          {page.url.pathname === "/review" ? t().nav.review : t().nav.lessons}
+        </h1>
+        <p>{t().typing.required}</p>
+        <div class="flex flex-wrap gap-3">
+          <Button class="min-h-11" onclick={() => keyboardMode.set("physical")}>
+            {t().typing.usePhysical}
+          </Button>
+          <Button class="min-h-11" variant="outline" href="/freestyle">
+            {t().typing.openFreestyle}
+          </Button>
+        </div>
+      </section>
+    {:else}
+      {@render children()}
+    {/if}
   </main>
 
   <footer class="mt-auto border-t border-[var(--border-subtle)] bg-[var(--surface)] py-7">
@@ -354,7 +404,7 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-[var(--ink-muted)]">
-        {#each links.slice(1) as link (link.href)}
+        {#each visibleLinks.slice(1) as link (link.href)}
           <a href={link.href} class="transition-colors hover:text-[var(--ink)]">
             {link.label()}
           </a>

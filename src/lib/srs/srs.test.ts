@@ -34,6 +34,14 @@ describe('applyOutcome', () => {
     for (let i = 0; i < 40; i++) s = applyOutcome(s, true, NOW + i * 1000);
     expect(s.box).toBe(MAX_BOX);
   });
+  it('caps promotion when allowPromote is false', () => {
+    let s = newKeyState('a');
+    s = applyOutcome(s, true, NOW, true);
+    s = applyOutcome(s, true, NOW + 1000, true); // promoted to box 1
+    expect(s.box).toBe(1);
+    s = applyOutcome(s, true, NOW + 2000, false); // further presses in same session stay box 1
+    expect(s.box).toBe(1);
+  });
 });
 
 describe('dueKeys', () => {
@@ -58,5 +66,16 @@ describe('mergeKeyStates', () => {
     const merged = mergeKeyStates(new Map([[low.key, low]]), new Map([[high.key, high]]));
     expect(merged.get('a')?.box).toBe(0);
     expect(merged.get('a')?.errorCount).toBe(3);
+  });
+
+  it('preserves a newer box-0 reset even if the older remote entry had a higher errorCount', () => {
+    const older = { ...newKeyState('a'), box: 3, errorCount: 5, lastSeenAt: 1000 };
+    const newerReset = { ...newKeyState('a'), box: 0, errorCount: 1, lastSeenAt: 2000 };
+    const merged = mergeKeyStates(
+      new Map([[newerReset.key, newerReset]]),
+      new Map([[older.key, older]]),
+    );
+    expect(merged.get('a')?.box).toBe(0);
+    expect(merged.get('a')?.errorCount).toBe(5);
   });
 });

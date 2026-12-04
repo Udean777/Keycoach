@@ -12,6 +12,26 @@ export const langs: { id: Language; label: string; code: string }[] = [
 
 export const messages: Record<Language, any> = {
   en: {
+    typing: {
+      closeResults: "Close results",
+      testOptions: "Test options",
+      progress: "Progress",
+      timeLeft: "Time left",
+      goal: "3-star goal",
+      keyboard: "Keyboard",
+      screen: "On-screen keyboard",
+      physical: "Physical keyboard",
+      required: "This practice uses a physical keyboard.",
+      usePhysical: "Use physical keyboard",
+      openFreestyle: "Open Freestyle",
+      focus: "Focus mode",
+      exitFocus: "Exit focus mode",
+      start: "Start typing",
+      resume: "Resume typing",
+      newText: "New text",
+      typePrompt: "Type the highlighted text",
+      restart: "Restart",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -131,8 +151,104 @@ export const messages: Record<Language, any> = {
       rights: "All rights reserved.",
     },
     common: { back: "Back" },
+    zones: {
+      left: "Left Hand",
+      right: "Right Hand",
+      full: "Full Keyboard",
+    },
+    stages: {
+      "left-home": "Left Home Row",
+      "left-top": "Left Top Row",
+      "left-bottom": "Left Bottom Row",
+      "left-reach": "Left Index Reach",
+      "left-all": "Left Hand Words",
+      "right-home": "Right Home Row",
+      "right-top": "Right Top Row",
+      "right-bottom": "Right Bottom Row",
+      "right-reach": "Right Index Reach",
+      "right-all": "Right Hand Words",
+      home: "Combined Home Row",
+      "home-full": "Full Home Row",
+      sentence: "Full Keyboard Sentences",
+    },
+    ui: {
+      skipToContent: "Skip to main content",
+      mainNav: "Main navigation",
+      openMenu: "Open navigation menu",
+      closeMenu: "Close navigation menu",
+      mobileNav: "Mobile navigation",
+      toggleTheme: "Toggle color theme",
+      keyboardOptions: "Keyboard options",
+      layoutLabel: "Layout",
+      osLabel: "OS",
+      shiftSymbols: "Toggle shift symbols",
+      toggleHandGuide: "Toggle finger hand guide",
+      muteSound: "Mute typing sound",
+      unmuteSound: "Unmute typing sound",
+      accShort: "ACC",
+      drillShort: "Drill",
+      timeShort: "Time",
+      numbers: "Numbers",
+      timeMode: "Time",
+      wordsMode: "Words",
+      mastered: "Mastered",
+      learning: "Learning",
+      dueWeak: "Due / Weak",
+      heatmapTitle: "SRS Key Mastery Heatmap",
+      updatedHeatmapTitle: "Updated SRS Key Mastery",
+      reloadQueue: "Reload Review Queue",
+      newToReviewTitle: "No practiced keys yet",
+      newToReviewDesc: "Complete your first lesson to start tracking key mastery and spaced repetition reviews.",
+      startFirstLesson: "Start Stage 1",
+      lockedStageTitle: "Stage locked",
+      lockedStageDesc: "Complete the previous stage with at least 80% accuracy to unlock this stage.",
+      unlockHint: "Reach 80% accuracy to unlock the next stage.",
+      minPassNote: "Minimum 80% accuracy required to pass.",
+      retry: "Retry",
+      loadingProgress: "Loading your typing progress",
+      loadingLessons: "Loading lessons",
+      loadingReview: "Loading SRS review queue",
+      preparingDrill: "Preparing typing drill",
+      loadError: "Failed to load saved progress. You can retry or keep practicing offline.",
+      starsOf3: "of 3 stars",
+      nextBadge: "Next",
+      nextStageKeys: "Next stage focus keys",
+      goalLabel: "3-Star Goal",
+      missedKeysHint: "Keys to watch from this run",
+      stageNotFound: "Stage not found",
+      stageNotFoundDesc: "This stage does not exist in the 13-stage curriculum.",
+      typingFontTitle: "Typing Stage Font",
+      fontIbmLabel: "IBM Plex Mono (Default)",
+      fontIbmDesc: "Clear 1:1 typewriter spacing with zero ligatures and full Cyrillic support.",
+      fontAtkinsonLabel: "Atkinson Hyperlegible Mono (Accessibility)",
+      fontAtkinsonDesc: "High-legibility Braille Institute typeface for Latin-script learners.",
+      resetSuccess: "All local progress and SRS history have been reset.",
+      resetError: "Could not clear remote progress. Local data was cleared.",
+      errorFallback: "Page not found or an unexpected error occurred.",
+      screenModeNote: "Lessons and SRS Review are built for a physical keyboard. Switch anytime or practice in Freestyle.",
+    },
   },
   id: {
+    typing: {
+      closeResults: "Tutup hasil",
+      testOptions: "Opsi tes",
+      progress: "Progres",
+      timeLeft: "Waktu tersisa",
+      goal: "Target 3 bintang",
+      keyboard: "Keyboard",
+      screen: "Keyboard layar",
+      physical: "Keyboard fisik",
+      required: "Latihan ini menggunakan keyboard fisik.",
+      usePhysical: "Pakai keyboard fisik",
+      openFreestyle: "Buka Freestyle",
+      focus: "Mode Fokus",
+      exitFocus: "Keluar dari Mode Fokus",
+      start: "Mulai mengetik",
+      resume: "Lanjut mengetik",
+      newText: "Teks baru",
+      typePrompt: "Ketik teks yang disorot",
+      restart: "Ulangi",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -253,8 +369,104 @@ export const messages: Record<Language, any> = {
       rights: "Hak cipta dilindungi.",
     },
     common: { back: "Kembali" },
+    zones: {
+      left: "Tangan Kiri",
+      right: "Tangan Kanan",
+      full: "Seluruh Keyboard",
+    },
+    stages: {
+      "left-home": "Baris Utama Kiri",
+      "left-top": "Baris Atas Kiri",
+      "left-bottom": "Baris Bawah Kiri",
+      "left-reach": "Jangkauan Telunjuk Kiri",
+      "left-all": "Kata Tangan Kiri",
+      "right-home": "Baris Utama Kanan",
+      "right-top": "Baris Atas Kanan",
+      "right-bottom": "Baris Bawah Kanan",
+      "right-reach": "Jangkauan Telunjuk Kanan",
+      "right-all": "Kata Tangan Kanan",
+      home: "Gabungan Baris Utama",
+      "home-full": "Baris Utama Penuh",
+      sentence: "Kalimat Seluruh Keyboard",
+    },
+    ui: {
+      skipToContent: "Lewati ke konten utama",
+      mainNav: "Navigasi utama",
+      openMenu: "Buka menu navigasi",
+      closeMenu: "Tutup menu navigasi",
+      mobileNav: "Navigasi seluler",
+      toggleTheme: "Ganti tema warna",
+      keyboardOptions: "Opsi keyboard",
+      layoutLabel: "Tata letak",
+      osLabel: "OS",
+      shiftSymbols: "Tampilkan simbol Shift",
+      toggleHandGuide: "Tampilkan panduan jari",
+      muteSound: "Bisukan suara ketik",
+      unmuteSound: "Aktifkan suara ketik",
+      accShort: "AKURASI",
+      drillShort: "Latihan",
+      timeShort: "Waktu",
+      numbers: "Angka",
+      timeMode: "Waktu",
+      wordsMode: "Kata",
+      mastered: "Dikuasai",
+      learning: "Diproses",
+      dueWeak: "Jatuh Tempo / Lemah",
+      heatmapTitle: "Peta Penguasaan Tombol SRS",
+      updatedHeatmapTitle: "Penguasaan Tombol SRS Terbaru",
+      reloadQueue: "Muat Ulang Antrean",
+      newToReviewTitle: "Belum ada tombol yang dilatih",
+      newToReviewDesc: "Selesaikan pelajaran pertama untuk mulai memantau penguasaan tombol dan jadwal ulasan SRS.",
+      startFirstLesson: "Mulai Tahap 1",
+      lockedStageTitle: "Tahap masih terkunci",
+      lockedStageDesc: "Selesaikan tahap sebelumnya dengan akurasi minimal 80% untuk membuka tahap ini.",
+      unlockHint: "Capai akurasi 80% untuk membuka tahap berikutnya.",
+      minPassNote: "Akurasi minimal 80% diperlukan untuk lulus.",
+      retry: "Coba lagi",
+      loadingProgress: "Memuat progres mengetik",
+      loadingLessons: "Memuat daftar pelajaran",
+      loadingReview: "Memuat antrean ulasan SRS",
+      preparingDrill: "Menyiapkan latihan mengetik",
+      loadError: "Gagal memuat progres tersimpan. Anda bisa mencoba lagi atau berlatih secara lokal.",
+      starsOf3: "dari 3 bintang",
+      nextBadge: "Berikutnya",
+      nextStageKeys: "Tombol fokus tahap berikutnya",
+      goalLabel: "Target 3 Bintang",
+      missedKeysHint: "Tombol yang perlu dilatih dari sesi ini",
+      stageNotFound: "Tahap tidak ditemukan",
+      stageNotFoundDesc: "Tahap ini tidak ada dalam kurikulum 13 tahap.",
+      typingFontTitle: "Font Area Mengetik",
+      fontIbmLabel: "IBM Plex Mono (Bawaan)",
+      fontIbmDesc: "Spasi mesin tik 1:1 yang jelas tanpa ligatur dan mendukung aksara Kiril.",
+      fontAtkinsonLabel: "Atkinson Hyperlegible Mono (Aksesibilitas)",
+      fontAtkinsonDesc: "Font keterbacaan tinggi dari Braille Institute untuk aksara Latin.",
+      resetSuccess: "Semua progres lokal dan riwayat SRS telah direset.",
+      resetError: "Gagal menghapus progres di server. Data lokal tetap dihapus.",
+      errorFallback: "Halaman tidak ditemukan atau terjadi kesalahan tak terduga.",
+      screenModeNote: "Pelajaran dan Ulasan SRS dirancang untuk keyboard fisik. Anda bisa beralih kapan saja atau berlatih di Freestyle.",
+    },
   },
   es: {
+    typing: {
+      closeResults: "Cerrar resultados",
+      testOptions: "Opciones de la prueba",
+      progress: "Progreso",
+      timeLeft: "Tiempo restante",
+      goal: "Meta de 3 estrellas",
+      keyboard: "Teclado",
+      screen: "Teclado en pantalla",
+      physical: "Teclado físico",
+      required: "Esta práctica usa un teclado físico.",
+      usePhysical: "Usar teclado físico",
+      openFreestyle: "Abrir Estilo libre",
+      focus: "Modo concentración",
+      exitFocus: "Salir del modo concentración",
+      start: "Empezar a escribir",
+      resume: "Seguir escribiendo",
+      newText: "Texto nuevo",
+      typePrompt: "Escribe el texto resaltado",
+      restart: "Reiniciar",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -374,8 +586,104 @@ export const messages: Record<Language, any> = {
       rights: "Todos los derechos reservados.",
     },
     common: { back: "Volver" },
+    zones: {
+      left: "Mano Izquierda",
+      right: "Mano Derecha",
+      full: "Teclado Completo",
+    },
+    stages: {
+      "left-home": "Fila Guía Izquierda",
+      "left-top": "Fila Superior Izquierda",
+      "left-bottom": "Fila Inferior Izquierda",
+      "left-reach": "Alcance Índice Izquierdo",
+      "left-all": "Palabras Mano Izquierda",
+      "right-home": "Fila Guía Derecha",
+      "right-top": "Fila Superior Derecha",
+      "right-bottom": "Fila Inferior Derecha",
+      "right-reach": "Alcance Índice Derecho",
+      "right-all": "Palabras Mano Derecha",
+      home: "Fila Guía Combinada",
+      "home-full": "Fila Guía Completa",
+      sentence: "Frases Teclado Completo",
+    },
+    ui: {
+      skipToContent: "Saltar al contenido principal",
+      mainNav: "Navegación principal",
+      openMenu: "Abrir menú de navegación",
+      closeMenu: "Cerrar menú de navegación",
+      mobileNav: "Navegación móvil",
+      toggleTheme: "Cambiar tema de color",
+      keyboardOptions: "Opciones de teclado",
+      layoutLabel: "Distribución",
+      osLabel: "SO",
+      shiftSymbols: "Alternar símbolos Shift",
+      toggleHandGuide: "Alternar guía de dedos",
+      muteSound: "Silenciar sonido",
+      unmuteSound: "Activar sonido",
+      accShort: "PREC",
+      drillShort: "Práctica",
+      timeShort: "Tiempo",
+      numbers: "Números",
+      timeMode: "Tiempo",
+      wordsMode: "Palabras",
+      mastered: "Dominadas",
+      learning: "En progreso",
+      dueWeak: "Pendientes / Débiles",
+      heatmapTitle: "Mapa de Dominio SRS",
+      updatedHeatmapTitle: "Dominio SRS Actualizado",
+      reloadQueue: "Recargar Cola",
+      newToReviewTitle: "Aún no hay teclas practicadas",
+      newToReviewDesc: "Completa tu primera lección para empezar a seguir tu dominio y repasos SRS.",
+      startFirstLesson: "Comenzar Etapa 1",
+      lockedStageTitle: "Etapa bloqueada",
+      lockedStageDesc: "Completa la etapa anterior con al menos 80% de precisión para desbloquear esta etapa.",
+      unlockHint: "Alcanza 80% de precisión para desbloquear la siguiente etapa.",
+      minPassNote: "Se requiere al menos 80% de precisión para aprobar.",
+      retry: "Reintentar",
+      loadingProgress: "Cargando tu progreso",
+      loadingLessons: "Cargando lecciones",
+      loadingReview: "Cargando cola de repaso SRS",
+      preparingDrill: "Preparando ejercicio",
+      loadError: "No se pudo cargar el progreso guardado. Puedes reintentar o practicar sin conexión.",
+      starsOf3: "de 3 estrellas",
+      nextBadge: "Siguiente",
+      nextStageKeys: "Teclas de enfoque de la siguiente etapa",
+      goalLabel: "Meta 3 Estrellas",
+      missedKeysHint: "Teclas a reforzar de esta sesión",
+      stageNotFound: "Etapa no encontrada",
+      stageNotFoundDesc: "Esta etapa no existe en el plan de 13 etapas.",
+      typingFontTitle: "Fuente del Área de Escritura",
+      fontIbmLabel: "IBM Plex Mono (Predeterminada)",
+      fontIbmDesc: "Espaciado claro 1:1 sin ligaduras y con soporte completo para cirílico.",
+      fontAtkinsonLabel: "Atkinson Hyperlegible Mono (Accesibilidad)",
+      fontAtkinsonDesc: "Tipografía de alta legibilidad del Braille Institute para alfabeto latino.",
+      resetSuccess: "Se restableció todo el progreso local y el historial SRS.",
+      resetError: "No se pudo limpiar el servidor. Los datos locales sí se borraron.",
+      errorFallback: "Página no encontrada o error inesperado.",
+      screenModeNote: "Las lecciones y el repaso SRS están pensados para teclado físico. Cambia cuando quieras o practica en Libre.",
+    },
   },
   de: {
+    typing: {
+      closeResults: "Ergebnis schließen",
+      testOptions: "Testoptionen",
+      progress: "Fortschritt",
+      timeLeft: "Restzeit",
+      goal: "3-Sterne-Ziel",
+      keyboard: "Tastatur",
+      screen: "Bildschirmtastatur",
+      physical: "Physische Tastatur",
+      required: "Diese Übung verwendet eine physische Tastatur.",
+      usePhysical: "Physische Tastatur verwenden",
+      openFreestyle: "Freistil öffnen",
+      focus: "Fokusmodus",
+      exitFocus: "Fokusmodus verlassen",
+      start: "Tippen starten",
+      resume: "Weitertippen",
+      newText: "Neuer Text",
+      typePrompt: "Tippe den markierten Text",
+      restart: "Neu starten",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -494,8 +802,104 @@ export const messages: Record<Language, any> = {
       rights: "Alle Rechte vorbehalten.",
     },
     common: { back: "Zurück" },
+    zones: {
+      left: "Linke Hand",
+      right: "Rechte Hand",
+      full: "Gesamte Tastatur",
+    },
+    stages: {
+      "left-home": "Linke Grundreihe",
+      "left-top": "Linke obere Reihe",
+      "left-bottom": "Linke untere Reihe",
+      "left-reach": "Linker Zeigefinger",
+      "left-all": "Wörter linke Hand",
+      "right-home": "Rechte Grundreihe",
+      "right-top": "Rechte obere Reihe",
+      "right-bottom": "Rechte untere Reihe",
+      "right-reach": "Rechter Zeigefinger",
+      "right-all": "Wörter rechte Hand",
+      home: "Grundreihe kombiniert",
+      "home-full": "Komplette Grundreihe",
+      sentence: "Sätze ganze Tastatur",
+    },
+    ui: {
+      skipToContent: "Zum Hauptinhalt springen",
+      mainNav: "Hauptnavigation",
+      openMenu: "Navigationsmenü öffnen",
+      closeMenu: "Navigationsmenü schließen",
+      mobileNav: "Mobile Navigation",
+      toggleTheme: "Farbschema wechseln",
+      keyboardOptions: "Tastaturoptionen",
+      layoutLabel: "Layout",
+      osLabel: "OS",
+      shiftSymbols: "Shift-Symbole umschalten",
+      toggleHandGuide: "Fingerführung umschalten",
+      muteSound: "Tippgeräusch stummschalten",
+      unmuteSound: "Tippgeräusch aktivieren",
+      accShort: "GEN",
+      drillShort: "Übung",
+      timeShort: "Zeit",
+      numbers: "Zahlen",
+      timeMode: "Zeit",
+      wordsMode: "Wörter",
+      mastered: "Gemeistert",
+      learning: "In Übung",
+      dueWeak: "Fällig / Schwach",
+      heatmapTitle: "SRS-Tastenbeherrschung",
+      updatedHeatmapTitle: "Aktualisierte SRS-Übersicht",
+      reloadQueue: "Warteschlange neu laden",
+      newToReviewTitle: "Noch keine Tasten geübt",
+      newToReviewDesc: "Schließe deine erste Lektion ab, um Tastenbeherrschung und SRS-Wiederholungen zu verfolgen.",
+      startFirstLesson: "Stufe 1 starten",
+      lockedStageTitle: "Stufe gesperrt",
+      lockedStageDesc: "Schließe die vorherige Stufe mit mindestens 80% Genauigkeit ab, um diese Stufe freizuschalten.",
+      unlockHint: "Erreiche 80% Genauigkeit, um die nächste Stufe freizuschalten.",
+      minPassNote: "Mindestens 80% Genauigkeit zum Bestehen erforderlich.",
+      retry: "Erneut versuchen",
+      loadingProgress: "Tippfortschritt wird geladen",
+      loadingLessons: "Lektionen werden geladen",
+      loadingReview: "SRS-Wiederholung wird geladen",
+      preparingDrill: "Übung wird vorbereitet",
+      loadError: "Gespeicherter Fortschritt konnte nicht geladen werden. Du kannst es erneut versuchen oder offline üben.",
+      starsOf3: "von 3 Sternen",
+      nextBadge: "Nächste",
+      nextStageKeys: "Fokustasten der nächsten Stufe",
+      goalLabel: "3-Sterne-Ziel",
+      missedKeysHint: "Tasten zum Nachüben aus diesem Lauf",
+      stageNotFound: "Stufe nicht gefunden",
+      stageNotFoundDesc: "Diese Stufe existiert nicht im 13-Stufen-Lehrplan.",
+      typingFontTitle: "Schriftart im Tippbereich",
+      fontIbmLabel: "IBM Plex Mono (Standard)",
+      fontIbmDesc: "Klare 1:1-Schreibmaschinenschrift ohne Ligaturen mit Kyrillisch-Unterstützung.",
+      fontAtkinsonLabel: "Atkinson Hyperlegible Mono (Barrierefreiheit)",
+      fontAtkinsonDesc: "Besonders gut lesbare Schriftart des Braille Institute für lateinische Schrift.",
+      resetSuccess: "Alle lokalen Fortschritte und SRS-Daten wurden zurückgesetzt.",
+      resetError: "Serverdaten konnten nicht gelöscht werden. Lokale Daten wurden entfernt.",
+      errorFallback: "Seite nicht gefunden oder unerwarteter Fehler.",
+      screenModeNote: "Lektionen und SRS-Wiederholung sind für physische Tastaturen gedacht. Wechsle jederzeit oder übe im Freien Modus.",
+    },
   },
   ru: {
+    typing: {
+      closeResults: "Закрыть результаты",
+      testOptions: "Параметры теста",
+      progress: "Прогресс",
+      timeLeft: "Осталось",
+      goal: "Цель на 3 звезды",
+      keyboard: "Клавиатура",
+      screen: "Экранная клавиатура",
+      physical: "Физическая клавиатура",
+      required: "Для этого упражнения нужна физическая клавиатура.",
+      usePhysical: "Использовать физическую клавиатуру",
+      openFreestyle: "Открыть фристайл",
+      focus: "Режим фокуса",
+      exitFocus: "Выйти из режима фокуса",
+      start: "Начать печатать",
+      resume: "Продолжить печатать",
+      newText: "Новый текст",
+      typePrompt: "Введите выделенный текст",
+      restart: "Начать заново",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -613,10 +1017,106 @@ export const messages: Record<Language, any> = {
       rights: "Все права защищены.",
     },
     common: { back: "Назад" },
+    zones: {
+      left: "Левая рука",
+      right: "Правая рука",
+      full: "Вся клавиатура",
+    },
+    stages: {
+      "left-home": "Левый основной ряд",
+      "left-top": "Левый верхний ряд",
+      "left-bottom": "Левый нижний ряд",
+      "left-reach": "Указательный палец левой руки",
+      "left-all": "Слова для левой руки",
+      "right-home": "Правый основной ряд",
+      "right-top": "Правый верхний ряд",
+      "right-bottom": "Правый нижний ряд",
+      "right-reach": "Указательный палец правой руки",
+      "right-all": "Слова для правой руки",
+      home: "Совмещённый основной ряд",
+      "home-full": "Полный основной ряд",
+      sentence: "Предложения на всей клавиатуре",
+    },
+    ui: {
+      skipToContent: "Перейти к основному содержимому",
+      mainNav: "Основная навигация",
+      openMenu: "Открыть меню навигации",
+      closeMenu: "Закрыть меню навигации",
+      mobileNav: "Мобильная навигация",
+      toggleTheme: "Переключить тему",
+      keyboardOptions: "Параметры клавиатуры",
+      layoutLabel: "Раскладка",
+      osLabel: "ОС",
+      shiftSymbols: "Символы Shift",
+      toggleHandGuide: "Показать подсказку пальцев",
+      muteSound: "Выключить звук",
+      unmuteSound: "Включить звук",
+      accShort: "ТОЧН",
+      drillShort: "Упражнение",
+      timeShort: "Время",
+      numbers: "Цифры",
+      timeMode: "Время",
+      wordsMode: "Слова",
+      mastered: "Освоено",
+      learning: "Изучается",
+      dueWeak: "К повтору / Слабые",
+      heatmapTitle: "Карта освоения клавиш SRS",
+      updatedHeatmapTitle: "Обновлённая карта SRS",
+      reloadQueue: "Обновить очередь",
+      newToReviewTitle: "Пока нет изученных клавиш",
+      newToReviewDesc: "Завершите первый урок, чтобы отслеживать освоение клавиш и повторения SRS.",
+      startFirstLesson: "Начать этап 1",
+      lockedStageTitle: "Этап заблокирован",
+      lockedStageDesc: "Пройдите предыдущий этап с точностью не менее 80%, чтобы открыть этот этап.",
+      unlockHint: "Наберите 80% точности, чтобы открыть следующий этап.",
+      minPassNote: "Для прохождения нужна точность не менее 80%.",
+      retry: "Повторить",
+      loadingProgress: "Загрузка прогресса",
+      loadingLessons: "Загрузка уроков",
+      loadingReview: "Загрузка очереди повторения SRS",
+      preparingDrill: "Подготовка упражнения",
+      loadError: "Не удалось загрузить сохранённый прогресс. Попробуйте снова или занимайтесь локально.",
+      starsOf3: "из 3 звёзд",
+      nextBadge: "Далее",
+      nextStageKeys: "Ключевые клавиши следующего этапа",
+      goalLabel: "Цель 3 звезды",
+      missedKeysHint: "Клавиши, на которые стоит обратить внимание",
+      stageNotFound: "Этап не найден",
+      stageNotFoundDesc: "Такого этапа нет в программе из 13 этапов.",
+      typingFontTitle: "Шрифт области ввода",
+      fontIbmLabel: "IBM Plex Mono (По умолчанию)",
+      fontIbmDesc: "Чёткий моноширинный шрифт без лигатур с поддержкой кириллицы.",
+      fontAtkinsonLabel: "Atkinson Hyperlegible Mono (Доступность)",
+      fontAtkinsonDesc: "Шрифт повышенной читаемости от Braille Institute для латиницы.",
+      resetSuccess: "Весь локальный прогресс и история SRS сброшены.",
+      resetError: "Не удалось очистить сервер. Локальные данные удалены.",
+      errorFallback: "Страница не найдена или произошла непредвиденная ошибка.",
+      screenModeNote: "Уроки и повторение SRS рассчитаны на физическую клавиатуру. Вы можете переключиться в любой момент или тренироваться в Свободном режиме.",
+    },
   },
 } as const;
 
 export type Messages = {
+  typing: {
+    closeResults: string;
+    testOptions: string;
+    progress: string;
+    timeLeft: string;
+    goal: string;
+    keyboard: string;
+    screen: string;
+    physical: string;
+    required: string;
+    usePhysical: string;
+    openFreestyle: string;
+    focus: string;
+    exitFocus: string;
+    start: string;
+    resume: string;
+    newText: string;
+    typePrompt: string;
+    restart: string;
+  };
   app: { name: string; tagline: string };
   nav: { home: string; lessons: string; review: string; settings: string; freestyle: string };
   home: {
@@ -721,6 +1221,68 @@ export type Messages = {
     date: string;
     restart: string;
   };
+  zones: {
+    left: string;
+    right: string;
+    full: string;
+  };
+  stages: Record<string, string>;
+  ui: {
+    skipToContent: string;
+    mainNav: string;
+    openMenu: string;
+    closeMenu: string;
+    mobileNav: string;
+    toggleTheme: string;
+    keyboardOptions: string;
+    layoutLabel: string;
+    osLabel: string;
+    shiftSymbols: string;
+    toggleHandGuide: string;
+    muteSound: string;
+    unmuteSound: string;
+    accShort: string;
+    drillShort: string;
+    timeShort: string;
+    numbers: string;
+    timeMode: string;
+    wordsMode: string;
+    mastered: string;
+    learning: string;
+    dueWeak: string;
+    heatmapTitle: string;
+    updatedHeatmapTitle: string;
+    reloadQueue: string;
+    newToReviewTitle: string;
+    newToReviewDesc: string;
+    startFirstLesson: string;
+    lockedStageTitle: string;
+    lockedStageDesc: string;
+    unlockHint: string;
+    minPassNote: string;
+    retry: string;
+    loadingProgress: string;
+    loadingLessons: string;
+    loadingReview: string;
+    preparingDrill: string;
+    loadError: string;
+    starsOf3: string;
+    nextBadge: string;
+    nextStageKeys: string;
+    goalLabel: string;
+    missedKeysHint: string;
+    stageNotFound: string;
+    stageNotFoundDesc: string;
+    typingFontTitle: string;
+    fontIbmLabel: string;
+    fontIbmDesc: string;
+    fontAtkinsonLabel: string;
+    fontAtkinsonDesc: string;
+    resetSuccess: string;
+    resetError: string;
+    errorFallback: string;
+    screenModeNote: string;
+  };
 };
 
 // runes-based reactive language store
@@ -746,4 +1308,8 @@ export function setLang(lang: Language) {
 
 export function t(): Messages {
   return messages[current];
+}
+
+export function stageTitle(id: string): string {
+  return messages[current].stages[id] ?? id;
 }

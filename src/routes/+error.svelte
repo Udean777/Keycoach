@@ -11,7 +11,7 @@
       {page.status}
     </span>
     <h1 class="font-display text-xl font-bold text-[var(--ink)]">
-      {page.error?.message ?? "Page not found or an unexpected error occurred."}
+      {page.error?.message ?? t().ui.errorFallback}
     </h1>
     <div class="mt-3 flex flex-wrap justify-center gap-3">
       <Button href="/lessons">{t().nav.lessons}</Button>

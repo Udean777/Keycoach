@@ -4,13 +4,13 @@
   import { srs } from "$lib/stores/srs.svelte.ts";
   import { compileStages } from "$lib/core/curriculum";
   import { dueKeys } from "$lib/srs/srs";
-  import { getLang } from "$lib/i18n/i18n.svelte";
+  import { keyboardMode } from "$lib/stores/keyboard-mode.svelte";
+  import { t, getLang } from "$lib/i18n/i18n.svelte";
+  import { Button } from "$lib/components/ui/button";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import Hero from "$lib/components/home/Hero.svelte";
   import Features from "$lib/components/home/Features.svelte";
-  import InteractiveDemo from "$lib/components/home/InteractiveDemo.svelte";
   import Curriculum from "$lib/components/home/Curriculum.svelte";
-  import Cta from "$lib/components/home/Cta.svelte";
 
   let loaded = $derived(progress.loaded);
   let loadError = $state<string | null>(null);
@@ -64,18 +64,30 @@
       await srs.load(getLang());
     } catch (err) {
       console.error("Error initializing homepage:", err);
-      loadError = "Local progress could not be loaded. You can still start a lesson right away.";
+      loadError = t().ui.loadError;
     }
   }
 
   onMount(initHome);
 </script>
 
-{#if !loaded}
+{#if keyboardMode.current === "screen"}
+  <section class="mx-auto flex w-full max-w-2xl flex-col items-start gap-4 px-4 py-12 sm:px-8">
+    <span class="homing-bar" aria-hidden="true"></span>
+    <h1 class="font-display text-3xl font-bold">{t().nav.freestyle}</h1>
+    <p class="text-[var(--ink-muted)]">{t().ui.screenModeNote}</p>
+    <div class="mt-2 flex flex-wrap gap-3">
+      <Button class="min-h-11" href="/freestyle">{t().typing.openFreestyle}</Button>
+      <Button class="min-h-11" variant="outline" onclick={() => keyboardMode.set("physical")}>
+        {t().typing.usePhysical}
+      </Button>
+    </div>
+  </section>
+{:else if !loaded}
   <div
     class="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-14 sm:px-8"
     aria-busy="true"
-    aria-label="Loading your typing progress"
+    aria-label={t().ui.loadingProgress}
   >
     <div class="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
       <div class="flex flex-col gap-4">
@@ -102,14 +114,12 @@
           onclick={initHome}
           class="rounded-[var(--radius-badge)] border border-[var(--core-error)] px-3 py-1 text-xs font-bold hover:bg-[var(--core-error)] hover:text-[var(--core-error-fg)]"
         >
-          Retry
+          {t().ui.retry}
         </button>
       </div>
     {/if}
     <Hero {next} {dueCount} {total} {doneCount} {shownPct} />
-    <InteractiveDemo />
     <Features />
     <Curriculum {lessons} {doneCount} />
-    <Cta {next} />
   </div>
 {/if}
