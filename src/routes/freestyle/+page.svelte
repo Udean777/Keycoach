@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { fade } from "svelte/transition";
   import { getLang, t } from "$lib/i18n/i18n.svelte";
   import { DICTIONARIES } from "$lib/core/dictionaries";
@@ -21,6 +21,7 @@
 
   let words = $state<string[]>([]);
   let sessionKey = $state(0);
+  let resultHeading = $state<HTMLHeadingElement>();
   let finished = $state(false);
   let result = $state<{ wpm: number; accuracy: number; pb: boolean } | null>(null);
 
@@ -69,6 +70,7 @@
     freestyle.saveRecord(wpm, accuracy);
     result = { wpm, accuracy, pb };
     finished = true;
+    void tick().then(() => resultHeading?.focus());
   }
 
   function toggleMode(newMode: "words" | "time") {
@@ -125,7 +127,7 @@
         <button
           type="button"
           aria-pressed={useNumbers}
-          class="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-badge)] px-3 py-1.5 font-mono text-xs font-semibold transition-colors {useNumbers
+          class="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-badge)] px-3 py-1.5 font-mono text-xs font-semibold transition-colors {useNumbers
             ? 'bg-[var(--signal)] text-[var(--signal-fg)]'
             : 'text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'}"
           onclick={toggleNumbers}
@@ -139,7 +141,7 @@
         <button
           type="button"
           aria-pressed={mode === "time"}
-          class="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-badge)] px-3 py-1.5 font-mono text-xs font-semibold transition-colors {mode === 'time'
+          class="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-badge)] px-3 py-1.5 font-mono text-xs font-semibold transition-colors {mode === 'time'
             ? 'bg-[var(--ink)] text-[var(--bg)]'
             : 'text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'}"
           onclick={() => toggleMode("time")}
@@ -150,7 +152,7 @@
         <button
           type="button"
           aria-pressed={mode === "words"}
-          class="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-badge)] px-3 py-1.5 font-mono text-xs font-semibold transition-colors {mode === 'words'
+          class="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-badge)] px-3 py-1.5 font-mono text-xs font-semibold transition-colors {mode === 'words'
             ? 'bg-[var(--ink)] text-[var(--bg)]'
             : 'text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'}"
           onclick={() => toggleMode("words")}
@@ -165,7 +167,7 @@
           <button
             type="button"
             aria-pressed={count === val}
-            class="min-h-9 min-w-10 rounded-[var(--radius-badge)] px-2.5 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors {count === val
+            class="min-h-11 min-w-11 rounded-[var(--radius-badge)] px-2.5 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors {count === val
               ? 'bg-[var(--signal)] text-[var(--signal-fg)]'
               : 'text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'}"
             onclick={() => setOptionCount(val)}
@@ -184,7 +186,7 @@
     >
       <div class="flex flex-col items-center gap-2">
         <span class="homing-bar" aria-hidden="true"></span>
-        <h2 class="font-display text-3xl font-extrabold tracking-[-0.02em] text-[var(--ink)]">
+        <h2 bind:this={resultHeading} tabindex="-1" class="font-display text-3xl font-extrabold tracking-[-0.02em] text-[var(--ink)]">
           {t().freestyle.complete}
         </h2>
         {#if result.pb}
@@ -253,6 +255,8 @@
     <div in:fade={{ duration: 140 }}>
       {#key sessionKey}
         <TypingSession
+          allowFocusMode
+          focusTitle={t().nav.freestyle}
           {words}
           timeLimit={mode === "time" ? count : undefined}
           {onComplete}
@@ -261,9 +265,9 @@
     </div>
 
     <div class="mt-4 flex justify-center">
-      <Button variant="outline" size="sm" onclick={start}>
+      <Button variant="outline" class="min-h-11" onclick={start}>
         <ArrowsClockwise weight="bold" aria-hidden="true" class="size-3.5" />
-        <span>{t().freestyle.restart}</span>
+        <span>{t().typing.newText}</span>
       </Button>
     </div>
   {/if}

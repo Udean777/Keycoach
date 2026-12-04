@@ -12,6 +12,9 @@
   } from "phosphor-svelte";
   import { page } from "$app/state";
   import { ModeWatcher } from "mode-watcher";
+  import KeyboardModeSelect from "$lib/components/KeyboardModeSelect.svelte";
+  import { keyboardMode } from "$lib/stores/keyboard-mode.svelte";
+  import { Button } from "$lib/components/ui/button";
   import ThemeToggle from "$lib/components/ThemeToggle.svelte";
   import * as Select from "$lib/components/ui/select";
   import { t, langs, getLang, setLang } from "$lib/i18n/i18n.svelte";
@@ -118,6 +121,17 @@
     { href: "/settings", label: () => t().settings.title, icon: GearSix },
   ];
 
+  function needsPhysicalKeyboard(href: string) {
+    return href === "/review" || href === "/lessons" || href.startsWith("/lessons/");
+  }
+
+  const visibleLinks = $derived(links.filter(
+    ({ href }) => keyboardMode.current === "physical" || !needsPhysicalKeyboard(href),
+  ));
+  const showKeyboardGate = $derived(
+    keyboardMode.current === "screen" && needsPhysicalKeyboard(page.url.pathname),
+  );
+
   function isActive(href: string): boolean {
     const current = page.url.pathname;
     if (href === "/") return current === "/";
@@ -194,8 +208,8 @@
         <span class="text-lg">{t().app.name}</span>
       </a>
 
-      <nav aria-label="Main navigation" class="hidden items-center gap-1 md:flex">
-        {#each links as link (link.href)}
+      <nav aria-label="Main navigation" class="hidden items-center gap-1 xl:flex">
+        {#each visibleLinks as link (link.href)}
           {@const active = isActive(link.href)}
           <a
             href={link.href}
@@ -224,6 +238,7 @@
       </nav>
 
       <div class="flex items-center gap-2">
+        <div class="hidden xl:block"><KeyboardModeSelect /></div>
         <ThemeToggle />
 
         <Select.Root
@@ -273,7 +288,7 @@
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
           aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-          class="grid size-11 place-items-center rounded-[var(--radius-key)] border-[1.5px] border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink)] shadow-[0_2px_0_0_var(--border-control)] active:translate-y-[1px] active:shadow-none md:hidden"
+          class="grid size-11 place-items-center rounded-[var(--radius-key)] border-[1.5px] border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink)] shadow-[0_2px_0_0_var(--border-control)] active:translate-y-[1px] active:shadow-none xl:hidden"
         >
           {#if menuOpen}
             <X weight="bold" aria-hidden="true" class="size-5" />
@@ -289,10 +304,10 @@
         id="mobile-nav"
         aria-label="Mobile navigation"
         transition:fly={{ y: -8, duration: 160 }}
-        class="border-t border-[var(--border-subtle)] bg-[var(--bg)] md:hidden"
+        class="border-t border-[var(--border-subtle)] bg-[var(--bg)] xl:hidden"
       >
         <div class="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3 sm:px-8">
-          {#each links as link (link.href)}
+          {#each visibleLinks as link (link.href)}
             {@const active = isActive(link.href)}
             <a
               href={link.href}
@@ -320,13 +335,31 @@
               </span>
             </a>
           {/each}
+          <div class="px-3 pt-2"><KeyboardModeSelect /></div>
         </div>
       </nav>
     {/if}
   </header>
 
   <main class="flex-1">
-    {@render children()}
+    {#if showKeyboardGate}
+      <section class="mx-auto flex max-w-2xl flex-col items-start gap-4 px-4 py-12 sm:px-8">
+        <h1 class="font-display text-3xl font-bold">
+          {page.url.pathname === "/review" ? t().nav.review : t().nav.lessons}
+        </h1>
+        <p>{t().typing.required}</p>
+        <div class="flex flex-wrap gap-3">
+          <Button class="min-h-11" onclick={() => keyboardMode.set("physical")}>
+            {t().typing.usePhysical}
+          </Button>
+          <Button class="min-h-11" variant="outline" href="/freestyle">
+            {t().typing.openFreestyle}
+          </Button>
+        </div>
+      </section>
+    {:else}
+      {@render children()}
+    {/if}
   </main>
 
   <footer class="mt-auto border-t border-[var(--border-subtle)] bg-[var(--surface)] py-7">
@@ -354,7 +387,7 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-[var(--ink-muted)]">
-        {#each links.slice(1) as link (link.href)}
+        {#each visibleLinks.slice(1) as link (link.href)}
           <a href={link.href} class="transition-colors hover:text-[var(--ink)]">
             {link.label()}
           </a>

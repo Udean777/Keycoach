@@ -4,7 +4,9 @@
   import { srs } from "$lib/stores/srs.svelte.ts";
   import { compileStages } from "$lib/core/curriculum";
   import { dueKeys } from "$lib/srs/srs";
-  import { getLang } from "$lib/i18n/i18n.svelte";
+  import { keyboardMode } from "$lib/stores/keyboard-mode.svelte";
+  import { t, getLang } from "$lib/i18n/i18n.svelte";
+  import { Button } from "$lib/components/ui/button";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import Hero from "$lib/components/home/Hero.svelte";
   import Features from "$lib/components/home/Features.svelte";
@@ -71,7 +73,13 @@
   onMount(initHome);
 </script>
 
-{#if !loaded}
+{#if keyboardMode.current === "screen"}
+  <section class="mx-auto flex w-full max-w-2xl flex-col items-start gap-4 px-4 py-12 sm:px-8">
+    <h1 class="font-display text-3xl font-bold">{t().nav.freestyle}</h1>
+    <p class="text-[var(--ink-muted)]">{t().freestyle.subtitle}</p>
+    <Button class="min-h-11" href="/freestyle">{t().typing.openFreestyle}</Button>
+  </section>
+{:else if !loaded}
   <div
     class="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-14 sm:px-8"
     aria-busy="true"

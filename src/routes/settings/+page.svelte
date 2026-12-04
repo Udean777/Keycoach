@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KeyboardModeSelect from "$lib/components/KeyboardModeSelect.svelte";
   import { onMount } from "svelte";
   import { langs, getLang, setLang, t } from "$lib/i18n/i18n.svelte";
   import { srs } from "$lib/stores/srs.svelte.ts";
@@ -62,6 +63,8 @@
       {t().settings.preferences}
     </p>
   </div>
+
+  <div class="mb-10"><KeyboardModeSelect /></div>
 
   <section class="flex flex-col gap-3">
     <h2 class="font-display text-lg font-bold text-[var(--ink)]">

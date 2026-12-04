@@ -12,6 +12,24 @@ export const langs: { id: Language; label: string; code: string }[] = [
 
 export const messages: Record<Language, any> = {
   en: {
+    typing: {
+      progress: "Progress",
+      timeLeft: "Time left",
+      goal: "3-star goal",
+      keyboard: "Keyboard",
+      screen: "On-screen keyboard",
+      physical: "Physical keyboard",
+      required: "This practice uses a physical keyboard.",
+      usePhysical: "Use physical keyboard",
+      openFreestyle: "Open Freestyle",
+      focus: "Focus mode",
+      exitFocus: "Exit focus mode",
+      start: "Start typing",
+      resume: "Resume typing",
+      newText: "New text",
+      typeHere: "Type here",
+      restart: "Restart",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -133,6 +151,24 @@ export const messages: Record<Language, any> = {
     common: { back: "Back" },
   },
   id: {
+    typing: {
+      progress: "Progres",
+      timeLeft: "Waktu tersisa",
+      goal: "Target 3 bintang",
+      keyboard: "Keyboard",
+      screen: "Keyboard layar",
+      physical: "Keyboard fisik",
+      required: "Latihan ini menggunakan keyboard fisik.",
+      usePhysical: "Pakai keyboard fisik",
+      openFreestyle: "Buka Freestyle",
+      focus: "Mode Fokus",
+      exitFocus: "Keluar dari Mode Fokus",
+      start: "Mulai mengetik",
+      resume: "Lanjut mengetik",
+      newText: "Teks baru",
+      typeHere: "Ketik di sini",
+      restart: "Ulangi",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -255,6 +291,24 @@ export const messages: Record<Language, any> = {
     common: { back: "Kembali" },
   },
   es: {
+    typing: {
+      progress: "Progreso",
+      timeLeft: "Tiempo restante",
+      goal: "Meta de 3 estrellas",
+      keyboard: "Teclado",
+      screen: "Teclado en pantalla",
+      physical: "Teclado físico",
+      required: "Esta práctica usa un teclado físico.",
+      usePhysical: "Usar teclado físico",
+      openFreestyle: "Abrir Estilo libre",
+      focus: "Modo concentración",
+      exitFocus: "Salir del modo concentración",
+      start: "Empezar a escribir",
+      resume: "Seguir escribiendo",
+      newText: "Texto nuevo",
+      typeHere: "Escribe aquí",
+      restart: "Reiniciar",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -376,6 +430,24 @@ export const messages: Record<Language, any> = {
     common: { back: "Volver" },
   },
   de: {
+    typing: {
+      progress: "Fortschritt",
+      timeLeft: "Restzeit",
+      goal: "3-Sterne-Ziel",
+      keyboard: "Tastatur",
+      screen: "Bildschirmtastatur",
+      physical: "Physische Tastatur",
+      required: "Diese Übung verwendet eine physische Tastatur.",
+      usePhysical: "Physische Tastatur verwenden",
+      openFreestyle: "Freistil öffnen",
+      focus: "Fokusmodus",
+      exitFocus: "Fokusmodus verlassen",
+      start: "Tippen starten",
+      resume: "Weitertippen",
+      newText: "Neuer Text",
+      typeHere: "Hier tippen",
+      restart: "Neu starten",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -496,6 +568,24 @@ export const messages: Record<Language, any> = {
     common: { back: "Zurück" },
   },
   ru: {
+    typing: {
+      progress: "Прогресс",
+      timeLeft: "Осталось",
+      goal: "Цель на 3 звезды",
+      keyboard: "Клавиатура",
+      screen: "Экранная клавиатура",
+      physical: "Физическая клавиатура",
+      required: "Для этого упражнения нужна физическая клавиатура.",
+      usePhysical: "Использовать физическую клавиатуру",
+      openFreestyle: "Открыть фристайл",
+      focus: "Режим фокуса",
+      exitFocus: "Выйти из режима фокуса",
+      start: "Начать печатать",
+      resume: "Продолжить печатать",
+      newText: "Новый текст",
+      typeHere: "Печатайте здесь",
+      restart: "Начать заново",
+    },
     app: {
       name: "Keycoach",
       tagline:
@@ -617,6 +707,24 @@ export const messages: Record<Language, any> = {
 } as const;
 
 export type Messages = {
+  typing: {
+    progress: string;
+    timeLeft: string;
+    goal: string;
+    keyboard: string;
+    screen: string;
+    physical: string;
+    required: string;
+    usePhysical: string;
+    openFreestyle: string;
+    focus: string;
+    exitFocus: string;
+    start: string;
+    resume: string;
+    newText: string;
+    typeHere: string;
+    restart: string;
+  };
   app: { name: string; tagline: string };
   nav: { home: string; lessons: string; review: string; settings: string; freestyle: string };
   home: {
