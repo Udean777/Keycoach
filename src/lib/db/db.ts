@@ -135,7 +135,7 @@ export async function clearAllProgress(): Promise<void> {
     }
   }
   if (supabase) {
-    void withTimeout(
+    await withTimeout(
       supabase.from("lesson_progress").delete().neq("lesson_id", ""),
     );
   }
@@ -229,6 +229,6 @@ export async function clearAllSrs(): Promise<void> {
     }
   }
   if (supabase) {
-    void withTimeout(supabase.from("srs_state").delete().neq("lang", ""));
+    await withTimeout(supabase.from("srs_state").delete().neq("lang", ""));
   }
 }

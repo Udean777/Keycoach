@@ -8,6 +8,7 @@
     compact?: boolean;
     compactCount?: number;
     promptId?: string;
+    showCaret?: boolean;
   }
   let {
     words,
@@ -18,6 +19,7 @@
     compact = false,
     compactCount = 8,
     promptId,
+    showCaret = true,
   }: Props = $props();
 
   const firstVisibleWord = $derived(compact ? currentWordIndex : 0);
@@ -70,7 +72,7 @@
             ? 'border-[var(--core-mastery)] bg-[var(--core-mastery-soft)] text-[var(--ink)]'
             : isCurrent
               ? 'border-[var(--signal-stem)] bg-[var(--signal-soft)] text-[var(--ink)] shadow-[0_3px_0_0_var(--signal-stem)]'
-              : 'border-[var(--border-subtle)] bg-[var(--bg)] text-[var(--ink-muted)]'}"
+              : 'border-[var(--border-control)] bg-[var(--bg)] text-[var(--ink-muted)]'}"
       >
         <span>{ch}</span>
         {#if isCurrent}
@@ -109,13 +111,15 @@
           for (let i = 0; i < typed.length; i++) if (typed[i] !== word[i]) return i;
           return typed.length;
         })()}
+        {@const wordWrong = wordState === "done" && typed !== word}
         <span class="inline-flex max-w-full flex-wrap" use:trackCurrent={isCurrent}>
           {#each word.split("") as ch, ci (isCurrent && typed[ci] !== undefined && typed[ci] !== ch ? `${ci}-w${errorTick}` : `${ci}`)}
             {@const tch = typed[ci]}
-            {@const isWrong = wordState === "current" && tch !== undefined && tch !== ch}
             <span
               class="relative rounded-[3px] transition-colors duration-75 {wordState === 'done'
-                ? 'text-[var(--core-mastery)]'
+                ? wordWrong
+                  ? 'text-[var(--core-error)] underline decoration-[var(--core-error)] decoration-2 underline-offset-4'
+                  : 'text-[var(--core-mastery)]'
                 : isCurrent
                   ? tch === undefined
                     ? 'text-[var(--ink)]'
@@ -124,7 +128,7 @@
                       : 'animate-shake bg-[var(--core-error-soft)] text-[var(--ink)] underline decoration-[var(--core-error)] decoration-2 underline-offset-4'
                   : 'text-[var(--ink-muted)]'}"
             >
-              {#if isCurrent && ci === activeCharIdx}
+              {#if showCaret && isCurrent && ci === activeCharIdx}
                 <span
                   class="absolute inset-x-0 bottom-[3px] h-[3px] rounded-[2px] bg-[var(--signal-text)]"
                   aria-hidden="true"
@@ -148,7 +152,8 @@
 
 <style>
   .word-view-full {
-    height: 5.4em;
-    mask-image: linear-gradient(to bottom, black 72%, transparent);
+    min-height: 5.4em;
+    max-height: 8.5em;
+    mask-image: linear-gradient(to bottom, black 78%, transparent);
   }
 </style>

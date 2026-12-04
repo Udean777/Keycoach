@@ -12,7 +12,8 @@
     getRequiredShift,
     type Finger,
   } from "$lib/core/fingers";
-  import { getLang } from "$lib/i18n/i18n.svelte";
+  import { getLang, t } from "$lib/i18n/i18n.svelte";
+  import { SlidersHorizontal } from "phosphor-svelte";
   import KeyboardHands, { type LegendCutout } from "./KeyboardHands.svelte";
   import {
     createHandPoses,
@@ -32,6 +33,8 @@
     layout?: LayoutName;
     step?: number;
     guideOnly?: boolean;
+    inputFeedback?: boolean;
+    hideFingerHint?: boolean;
   }
   let {
     focusKeys = [],
@@ -42,6 +45,8 @@
     layout = $bindable<LayoutName>("qwerty"),
     step = 0,
     guideOnly = false,
+    inputFeedback = false,
+    hideFingerHint = false,
   }: Props = $props();
 
   let keyboardType: KeyboardType = $state("windows");
@@ -51,9 +56,15 @@
   let previewKey = $state<string | null>(null);
   let previewShift = $state(false);
   let previewTick = $state(0);
-  const guideTarget = $derived((guideOnly ? null : previewKey) ?? target);
-  const requiredShift = $derived(getRequiredShift(guideTarget, layout));
-  const showShifted = $derived((!guideOnly && previewShift) || requiredShift !== null);
+  const previewDisabled = $derived(guideOnly && !inputFeedback);
+  const guideTarget = $derived((previewDisabled ? null : previewKey) ?? target);
+  const requiredShift = $derived(
+    inputFeedback && previewKey === null ? null : getRequiredShift(guideTarget, layout),
+  );
+  const showShifted = $derived((!previewDisabled && previewShift) || requiredShift !== null);
+  const guideKey = $derived(
+    inputFeedback && guideTarget === "Backspace" ? "backspace" : getPhysicalKeyForCharacter(guideTarget, layout),
+  );
   const handsEnabled = $derived((guideOnly || showHandsOverlay) && !showHeatmap);
   let handsOverlay = $state<{
     width: number;
@@ -88,9 +99,9 @@
   );
 
   $effect(() => {
-    void target;
+    void (inputFeedback ? step : target);
     void layout;
-    void guideOnly;
+    void previewDisabled;
     previewKey = null;
     previewShift = false;
   });
@@ -172,6 +183,7 @@
   ]);
 
   function clearPreview(event: KeyboardEvent) {
+    if (inputFeedback) return;
     if (
       event.target instanceof Element &&
       event.target.closest("button, input, textarea, select, [role='combobox']")
@@ -207,7 +219,7 @@
     const shiftSide = requiredShift;
     const currentPressed = pressed;
     const surface = keyboardSurface;
-    const physicalKey = getPhysicalKeyForCharacter(currentTarget, currentLayout);
+    const physicalKey = guideKey;
     const finger = getFingerForKey(currentTarget, currentLayout);
     void currentKeyboardType;
 
@@ -376,7 +388,7 @@
       base += " items-start pt-[2px] sm:pt-1.5 text-xs sm:text-sm font-bold uppercase";
     }
 
-    const targetKey = getPhysicalKeyForCharacter(guideTarget, layout);
+    const targetKey = guideKey;
     if (
       (requiredShift === "left" && k === "shift") ||
       (requiredShift === "right" && k === "shift-right")
@@ -449,49 +461,71 @@
 
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-3">
   {#if !guideOnly}
-    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <Select.Root
-          type="single"
-          name="layout"
-          value={layout}
-          onValueChange={(val) => (layout = val as LayoutName)}
-        >
-          <Select.Trigger
-            aria-label="Keyboard layout"
-            class="h-9 w-[144px] rounded-[var(--radius-key)] border-[var(--border-control)] bg-[var(--surface-elevated)] font-mono text-xs"
+    <details class="group rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface)]/60">
+      <summary class="flex min-h-10 list-none items-center justify-between gap-2 px-3 py-1.5 font-mono text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+        <span class="inline-flex items-center gap-2">
+          <SlidersHorizontal weight="bold" aria-hidden="true" class="size-3.5" />
+          <span>{t().ui.keyboardOptions}</span>
+          <span class="text-[var(--ink)]">· {Object.values(LAYOUTS).find((l) => l.id === layout)?.name ?? layout}</span>
+        </span>
+        <span class="text-[11px]">{guideCopy.hint}</span>
+      </summary>
+      <div class="flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] p-2.5 text-xs">
+        <div class="flex items-center gap-1.5">
+          <label for="kbd-layout-select" class="font-mono text-[11px] font-semibold text-[var(--ink-muted)]">
+            {t().ui.layoutLabel}
+          </label>
+          <Select.Root
+            type="single"
+            name="layout"
+            value={layout}
+            onValueChange={(val) => (layout = val as LayoutName)}
           >
-            {Object.values(LAYOUTS).find((l) => l.id === layout)?.name ?? "Layout"}
-          </Select.Trigger>
-          <Select.Content>
-            {#each Object.values(LAYOUTS) as l (l.id)}
-              <Select.Item value={l.id}>{l.name}</Select.Item>
-            {/each}
-          </Select.Content>
-        </Select.Root>
+            <Select.Trigger
+              id="kbd-layout-select"
+              aria-label={t().ui.layoutLabel}
+              class="h-9 w-[144px] rounded-[var(--radius-key)] border-[var(--border-control)] bg-[var(--surface-elevated)] font-mono text-xs"
+            >
+              {Object.values(LAYOUTS).find((l) => l.id === layout)?.name ?? t().ui.layoutLabel}
+            </Select.Trigger>
+            <Select.Content>
+              {#each Object.values(LAYOUTS) as l (l.id)}
+                <Select.Item value={l.id}>{l.name}</Select.Item>
+              {/each}
+            </Select.Content>
+          </Select.Root>
+        </div>
 
-        <Select.Root
-          type="single"
-          name="os"
-          value={keyboardType}
-          onValueChange={(val) => (keyboardType = val as KeyboardType)}
-        >
-          <Select.Trigger
-            aria-label="Keyboard OS modifiers"
-            class="h-9 w-[128px] rounded-[var(--radius-key)] border-[var(--border-control)] bg-[var(--surface-elevated)] font-mono text-xs"
+        <div class="flex items-center gap-1.5">
+          <label for="kbd-os-select" class="font-mono text-[11px] font-semibold text-[var(--ink-muted)]">
+            {t().ui.osLabel}
+          </label>
+          <Select.Root
+            type="single"
+            name="os"
+            value={keyboardType}
+            onValueChange={(val) => (keyboardType = val as KeyboardType)}
           >
-            {keyboardType === "windows" ? "Windows / PC" : "Mac / Apple"}
-          </Select.Trigger>
-          <Select.Content>
-            <Select.Item value="windows">Windows / PC</Select.Item>
-            <Select.Item value="mac">Mac / Apple</Select.Item>
-          </Select.Content>
-        </Select.Root>
+            <Select.Trigger
+              id="kbd-os-select"
+              aria-label={t().ui.osLabel}
+              class="h-9 w-[128px] rounded-[var(--radius-key)] border-[var(--border-control)] bg-[var(--surface-elevated)] font-mono text-xs"
+            >
+              {keyboardType === "windows" ? "Windows / PC" : "Mac / Apple"}
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Item value="windows">Windows / PC</Select.Item>
+              <Select.Item value="mac">Mac / Apple</Select.Item>
+            </Select.Content>
+          </Select.Root>
+        </div>
 
         <button
           type="button"
           onclick={toggleSymbols}
           aria-pressed={previewShift}
+          aria-label={t().ui.shiftSymbols}
+          title={t().ui.shiftSymbols}
           class="min-h-9 rounded-[var(--radius-key)] border px-3 font-mono text-xs font-semibold transition-colors {previewShift
             ? 'border-[var(--signal-stem)] bg-[var(--signal-soft)] text-[var(--signal-text)]'
             : 'border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}"
@@ -507,9 +541,9 @@
               if (e.detail > 0) e.currentTarget.blur();
             }}
             aria-pressed={showFingerZones}
-            class="min-h-9 rounded-[var(--radius-key)] border px-3 font-mono text-xs font-semibold transition-colors {showFingerZones
-              ? 'border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink)]'
-              : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--ink-muted)]'}"
+            class="min-h-9 rounded-[var(--radius-key)] border border-[var(--border-control)] px-3 font-mono text-xs font-semibold transition-colors {showFingerZones
+              ? 'bg-[var(--surface-elevated)] text-[var(--ink)]'
+              : 'bg-[var(--surface)] text-[var(--ink-muted)]'}"
           >
             {guideCopy.zones}
           </button>
@@ -518,21 +552,23 @@
             type="button"
             onclick={toggleHands}
             aria-pressed={showHandsOverlay}
-            class="min-h-9 rounded-[var(--radius-key)] border px-3 font-mono text-xs font-semibold transition-colors {showHandsOverlay
-              ? 'border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink)]'
-              : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--ink-muted)]'}"
+            class="min-h-9 rounded-[var(--radius-key)] border border-[var(--border-control)] px-3 font-mono text-xs font-semibold transition-colors {showHandsOverlay
+              ? 'bg-[var(--surface-elevated)] text-[var(--ink)]'
+              : 'bg-[var(--surface)] text-[var(--ink-muted)]'}"
           >
             {guideCopy.hands}
           </button>
         {/if}
       </div>
-    </div>
+    </details>
+  {/if}
 
+  {#if (!guideOnly && (!hideFingerHint || previewKey !== null)) || inputFeedback}
     <div
       class="flex min-h-5 flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--ink-muted)]"
       aria-live="polite"
     >
-      {#if previewKey !== null}
+      {#if !inputFeedback && previewKey !== null}
         <button
           type="button"
           class="font-semibold text-[var(--ink)] underline underline-offset-4"
@@ -544,9 +580,9 @@
           {guideCopy.resume}
         </button>
       {:else}
-        <span>{guideCopy.hint}</span>
+        <span></span>
       {/if}
-      {#if guideTarget && getFingerForKey(guideTarget, layout)}
+      {#if (!inputFeedback || previewKey !== null) && guideTarget && getFingerForKey(guideTarget, layout)}
         <span class="font-mono font-semibold text-[var(--ink)]">
           {previewKey !== null ? `${guideCopy.preview}: ` : ""}{guideTarget === " "
             ? guideCopy.space
@@ -559,18 +595,18 @@
     </div>
   {/if}
 
-  <div aria-hidden={guideOnly || undefined} class="overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface)] p-2 sm:p-4">
+  <div aria-hidden={previewDisabled || undefined} class="overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface)] p-2 sm:p-4">
     <div
       bind:this={keyboardSurface}
       class="keyboard-surface relative flex min-w-0 flex-col gap-1.5 sm:gap-2"
       class:with-hands={handsEnabled}
-      class:guide-only={guideOnly}
+      class:guide-only={previewDisabled}
     >
       <div class="flex gap-1 sm:gap-1.5">
         {#each rows[0] as k}
           <button
             type="button"
-            disabled={guideOnly}
+            disabled={previewDisabled}
             onclick={(event) => previewPose(k, event)}
             aria-label={fingerTitle(keyDisplay(k))}
             class={cls(k)}
@@ -581,7 +617,7 @@
             <span class="key-legend relative z-30 leading-none">{keyDisplay(k)}</span>
           </button>
         {/each}
-        <div class={cls("backspace")} style="flex: 2" aria-label="backspace">
+        <div class={cls("backspace")} data-finger-key={inputFeedback ? "backspace" : undefined} style="flex: 2" aria-label="backspace">
           {@render modifierLabel("backspace")}
         </div>
       </div>
@@ -593,7 +629,7 @@
         {#each rows[1] as k}
           <button
             type="button"
-            disabled={guideOnly}
+            disabled={previewDisabled}
             onclick={(event) => previewPose(k, event)}
             aria-label={fingerTitle(keyDisplay(k))}
             class={cls(k)}
@@ -613,7 +649,7 @@
         {#each rows[2] as k}
           <button
             type="button"
-            disabled={guideOnly}
+            disabled={previewDisabled}
             onclick={(event) => previewPose(k, event)}
             aria-label={fingerTitle(keyDisplay(k))}
             class={cls(k)}
@@ -633,7 +669,7 @@
       <div class="flex gap-1 sm:gap-1.5">
         <button
           type="button"
-          disabled={guideOnly}
+          disabled={previewDisabled}
           onclick={toggleSymbols}
           aria-label="Left Shift"
           class={cls("shift")}
@@ -645,7 +681,7 @@
         {#each rows[3] as k}
           <button
             type="button"
-            disabled={guideOnly}
+            disabled={previewDisabled}
             onclick={(event) => previewPose(k, event)}
             aria-label={fingerTitle(keyDisplay(k))}
             class={cls(k)}
@@ -658,7 +694,7 @@
         {/each}
         <button
           type="button"
-          disabled={guideOnly}
+          disabled={previewDisabled}
           onclick={toggleSymbols}
           aria-label="Right Shift"
           class={cls("shift-right")}
@@ -682,7 +718,7 @@
           </div>
           <button
             type="button"
-            disabled={guideOnly}
+            disabled={previewDisabled}
             onclick={(event) => previewPose(" ", event)}
             aria-label={fingerTitle(" ")}
             class={cls(" ")}
@@ -711,7 +747,7 @@
           </div>
           <button
             type="button"
-            disabled={guideOnly}
+            disabled={previewDisabled}
             onclick={(event) => previewPose(" ", event)}
             aria-label={fingerTitle(" ")}
             class={cls(" ")}
@@ -800,8 +836,8 @@
   .keycap-mod {
     background: var(--bg);
     color: var(--ink-muted);
-    border: 1px solid var(--border-subtle);
-    box-shadow: 0 2px 0 0 var(--border-subtle);
+    border: 1px solid var(--border-control);
+    box-shadow: 0 2px 0 0 var(--border-control);
   }
 
   /* Scoped Okabe-Ito subtle bottom zone bar + light tint */
@@ -829,17 +865,18 @@
     transform: translateY(1.5px);
   }
 
-  /* SRS Key Mastery Heatmap states */
+  /* SRS Key Mastery Heatmap states (with non-color top/corner cues) */
   .keyboard-surface :global(.heatmap-mastered) {
     background: var(--core-mastery-soft);
     border: 1.5px solid var(--core-mastery);
+    border-top-width: 3px;
     color: var(--core-mastery);
     box-shadow: 0 2px 0 0 var(--core-mastery);
   }
 
   .keyboard-surface :global(.heatmap-learning) {
     background: var(--signal-soft);
-    border: 1.5px solid var(--signal-text);
+    border: 1.5px dashed var(--signal-text);
     color: var(--signal-text);
     box-shadow: 0 2px 0 0 var(--signal-text);
   }
@@ -847,6 +884,7 @@
   .keyboard-surface :global(.heatmap-weak) {
     background: var(--core-error-soft);
     border: 1.5px solid var(--core-error);
+    border-bottom-width: 3px;
     color: var(--core-error);
     box-shadow: 0 2px 0 0 var(--core-error);
   }

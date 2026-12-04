@@ -14,7 +14,7 @@
 				outline:
 					"border-[1.5px] border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink)] shadow-[0_3px_0_0_var(--border-control)] [@media(hover:hover)]:hover:-translate-y-[1px] [@media(hover:hover)]:hover:shadow-[0_4px_0_0_var(--border-control)] active:translate-y-[2px] active:shadow-[0_1px_0_0_var(--border-control)]",
 				secondary:
-					"border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--ink)] [@media(hover:hover)]:hover:border-[var(--border-control)] active:translate-y-[1px]",
+					"border border-[var(--border-control)] bg-[var(--surface)] text-[var(--ink)] [@media(hover:hover)]:hover:bg-[var(--surface-elevated)] active:translate-y-[1px]",
 				ghost:
 					"bg-transparent text-[var(--ink-muted)] [@media(hover:hover)]:hover:bg-[var(--surface)] [@media(hover:hover)]:hover:text-[var(--ink)] active:translate-y-[1px]",
 				destructive:

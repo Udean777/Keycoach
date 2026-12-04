@@ -94,7 +94,7 @@ export function createHandPoses(home: Partial<Record<Finger, KeyPosition>>, spac
       }
       return carried;
     });
-    const row = delta.y / origin.height;
+    const row = origin.height ? delta.y / origin.height : 0;
     const reach: HandPose['reach'] = active < 0 ? 'rest' : active === 4 ? 'thumb'
       : row < -1.5 ? 'number' : row < -.45 ? 'upper' : row > .45 ? 'lower' : 'home';
     return [{ side, active, reach, pitch, scale: pitch / 44,

@@ -24,8 +24,24 @@
   }
 
   let resetOpen = $state(false);
+  let resetting = $state(false);
+  let resetFeedback = $state<{ ok: boolean; text: string } | null>(null);
   let currentSoundTheme = $state("mechanical");
   let typingFont = $state<"ibm" | "atkinson">("ibm");
+
+  async function handleReset() {
+    resetting = true;
+    resetFeedback = null;
+    try {
+      await Promise.all([progress.reset(), srs.reset()]);
+      resetFeedback = { ok: true, text: t().ui.resetSuccess };
+    } catch {
+      resetFeedback = { ok: false, text: t().ui.resetError };
+    } finally {
+      resetting = false;
+      resetOpen = false;
+    }
+  }
 
   function setTypingFont(font: "ibm" | "atkinson") {
     typingFont = font;
@@ -103,19 +119,19 @@
 
   <section class="mt-10 flex flex-col gap-3">
     <h2 class="font-display text-lg font-bold text-[var(--ink)]">
-      Typing Stage Font
+      {t().ui.typingFontTitle}
     </h2>
     <div class="flex flex-col gap-2">
       {#each [
         {
           id: "ibm" as const,
-          label: "IBM Plex Mono (Default)",
-          desc: "Typewriter-inspired, zero ligatures, full Latin and Cyrillic coverage.",
+          label: t().ui.fontIbmLabel,
+          desc: t().ui.fontIbmDesc,
         },
         {
           id: "atkinson" as const,
-          label: "Atkinson Hyperlegible Mono (Accessibility)",
-          desc: "Exaggerated 1/I/l and 0/O disambiguation for Latin scripts.",
+          label: t().ui.fontAtkinsonLabel,
+          desc: t().ui.fontAtkinsonDesc,
         },
       ] as fontOpt (fontOpt.id)}
         {@const selected = typingFont === fontOpt.id}
@@ -205,13 +221,10 @@
             </AlertDialog.Description>
           </AlertDialog.Header>
           <AlertDialog.Footer>
-            <AlertDialog.Cancel>{t().settings.cancel}</AlertDialog.Cancel>
+            <AlertDialog.Cancel disabled={resetting}>{t().settings.cancel}</AlertDialog.Cancel>
             <AlertDialog.Action
-              onclick={() => {
-                void progress.reset();
-                void srs.reset();
-                resetOpen = false;
-              }}
+              disabled={resetting}
+              onclick={handleReset}
             >
               {t().settings.reset}
             </AlertDialog.Action>
@@ -219,5 +232,14 @@
         </AlertDialog.Content>
       </AlertDialog.Root>
     </div>
+
+    {#if resetFeedback}
+      <p
+        role="status"
+        class="mt-3 text-xs font-semibold {resetFeedback.ok ? 'text-[var(--core-mastery)]' : 'text-[var(--core-error)]'}"
+      >
+        {resetFeedback.text}
+      </p>
+    {/if}
   </section>
 </div>

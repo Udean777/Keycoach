@@ -18,7 +18,8 @@ export function triggerFingerTransition(
 ): HandMotion {
   let changed = false;
   const velocities = current.velocities.map((handVel, h) => {
-    const nextPose = nextGoal[h];
+    const currentPose = current.poses[h];
+    const nextPose = (currentPose && nextGoal.find(p => p.side === currentPose.side)) ?? nextGoal[h];
     const prevPose = previousGoal.find(p => p.side === nextPose?.side);
     if (!nextPose) return handVel;
 

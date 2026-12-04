@@ -35,7 +35,7 @@ export const STAGES: StageDef[] = [
   { id: "home-full", focus: "asdfghjkl;", mode: "word", count: 20, resetKeys: true },
   {
     id: "sentence",
-    focus: "asdfghjkl qwertyuiop zxcvbnm,.!?",
+    focus: "asdfghjklqwertyuiopzxcvbnm,.!?",
     mode: "sentence",
     count: 1,
     resetKeys: true,

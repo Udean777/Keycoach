@@ -97,3 +97,18 @@ export const LAYOUTS: Record<LayoutName, KeyboardLayout> = {
     ],
   },
 };
+
+/** Map a physical US-QWERTY character to the corresponding character on `layout`. */
+export function mapKeyFromQwerty(key: string, layout: LayoutName): string {
+  if (layout === "qwerty") return key;
+  const srcRows = LAYOUTS.qwerty.rows;
+  const dstRows = LAYOUTS[layout]?.rows;
+  if (!dstRows) return key;
+  for (let r = 0; r < srcRows.length; r++) {
+    const c = srcRows[r].indexOf(key);
+    if (c !== -1 && dstRows[r]?.[c]) {
+      return dstRows[r][c];
+    }
+  }
+  return key;
+}

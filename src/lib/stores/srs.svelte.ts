@@ -10,6 +10,11 @@ function createSrsStore() {
     keys: new Map(),
   });
   const syncedLangs = new Set<Language>();
+  const promotedInSession = new Set<string>();
+
+  function beginSession() {
+    promotedInSession.clear();
+  }
 
   function ensure(keys: string[]) {
     let changed = false;
@@ -26,10 +31,14 @@ function createSrsStore() {
     }
   }
 
-  function record(target: string | null, correct: boolean, now = Date.now()) {
-    if (target === null) return;
+  function record(target: string | null | undefined, correct: boolean, now = Date.now()) {
+    if (!target) return;
     const s = state.keys.get(target) ?? newKeyState(target);
-    const next = applyOutcome(s, correct, now);
+    const canPromote = !promotedInSession.has(target);
+    const next = applyOutcome(s, correct, now, canPromote);
+    if (correct && next.box > s.box) {
+      promotedInSession.add(target);
+    }
     const update = new Map(state.keys);
     update.set(target, next);
     state = { ...state, keys: update };
@@ -69,10 +78,12 @@ function createSrsStore() {
   async function reset() {
     state = { lang: state.lang, keys: new Map() };
     syncedLangs.clear();
+    promotedInSession.clear();
     try {
       await clearAllSrs();
     } catch (err) {
       console.warn("Failed clearing SRS:", err);
+      throw err;
     }
   }
 
@@ -83,6 +94,7 @@ function createSrsStore() {
     get lang() {
       return state.lang;
     },
+    beginSession,
     ensure,
     record,
     load,

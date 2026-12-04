@@ -6,8 +6,9 @@
   import { computeStats, type TypingState } from "$lib/engine/typing";
   import { progress } from "$lib/stores/progress.svelte.ts";
   import { srs } from "$lib/stores/srs.svelte.ts";
+  import SessionResult from "$lib/components/SessionResult.svelte";
   import TypingSession from "$lib/components/TypingSession.svelte";
-  import { t, getLang } from "$lib/i18n/i18n.svelte";
+  import { t, getLang, stageTitle } from "$lib/i18n/i18n.svelte";
   import type { LessonMode } from "$lib/core/curriculum";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { Button } from "$lib/components/ui/button";
@@ -17,6 +18,8 @@
     ArrowLeft,
     ArrowRight,
     Check,
+    X,
+    LockSimple,
     ArrowsClockwise,
   } from "phosphor-svelte";
 
@@ -32,9 +35,12 @@
   const targetWpm = $derived(lesson.mode === "drill" ? 25 : 20);
 
   let words = $state<string[]>([]);
-  let focusActive = $state(false);
-  const resultTitleId = $props.id();
-  let resultHeading = $state<HTMLHeadingElement>();
+  let started = $state(false);
+  let loadError = $state<string | null>(null);
+  const unlocked = $derived(
+    !progress.loaded || progress.isUnlocked(lesson.id, order),
+  );
+  const prevLesson = $derived(idx > 0 ? lessons[idx - 1] : null);
 
   let result = $state<{
     wpm: number;
@@ -49,8 +55,9 @@
     mode: LessonMode,
   ): number {
     const goalWpm = mode === "drill" ? 25 : 20;
+    if (accuracy < 80) return 0;
     if (accuracy >= targetAccuracy && wpm >= goalWpm) return 3;
-    if (accuracy >= 80) return 2;
+    if (accuracy >= targetAccuracy || wpm >= goalWpm) return 2;
     return 1;
   }
 
@@ -83,40 +90,54 @@
 
   function replay() {
     result = null;
+    srs.beginSession();
     words = buildSession();
   }
 
-  $effect(() => {
-    const currentLesson = matchedLesson;
+  function loadStage(currentLesson = matchedLesson) {
     if (!currentLesson) return;
     const lang = getLang();
-    let cancelled = false;
+    loadError = null;
     result = null;
     words = [];
-    void untrack(() => Promise.all([progress.load(), srs.load(lang)])).then(() => {
-      if (cancelled) return;
-      srs.ensure(currentLesson.keys);
-      words = generateWords({ lesson: currentLesson, lang, srs: srs.states });
-    });
+    started = false;
+    let cancelled = false;
+    void untrack(() => Promise.all([progress.load(), srs.load(lang)]))
+      .then(() => {
+        if (cancelled) return;
+        srs.beginSession();
+        srs.ensure(currentLesson.keys);
+        words = generateWords({ lesson: currentLesson, lang, srs: srs.states });
+        started = words.length > 0;
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Failed loading lesson:", err);
+        loadError = t().ui.loadError;
+      });
     return () => {
       cancelled = true;
     };
-  });
+  }
 
   $effect(() => {
-    if (result && !focusActive) resultHeading?.focus();
+    return loadStage(matchedLesson);
   });
+
 </script>
 
-{#snippet nextAction(keepFocus: boolean)}
-  {#if nextLesson}
+{#snippet nextAction(stars: number)}
+  {#if stars === 0}
+    <Button class="min-h-11" onclick={replay}>
+      <ArrowsClockwise weight="bold" aria-hidden="true" class="size-4" />
+      <span>{t().lesson.again}</span>
+    </Button>
+  {:else if nextLesson}
     <Button
       class="min-h-11"
       href={`/lessons/${nextLesson.id}`}
-      data-sveltekit-keepfocus={keepFocus || undefined}
-      data-sveltekit-noscroll={keepFocus || undefined}
     >
-      <span>{t().lesson.next}: {nextLesson.id}</span>
+      <span>{t().lesson.next}: {stageTitle(nextLesson.id)}</span>
       <ArrowRight weight="bold" aria-hidden="true" class="size-4" />
     </Button>
   {:else}
@@ -124,12 +145,12 @@
   {/if}
 {/snippet}
 
-{#snippet resultContent(summary: NonNullable<typeof result>, exitFocus?: () => void)}
-  <div class="mb-4 flex justify-center gap-2" role="img" aria-label={`${summary.stars} of 3 stars earned`}>
+{#snippet resultContent(summary: NonNullable<typeof result>)}
+  <div class="mt-3 flex justify-center gap-2" role="img" aria-label={`${summary.stars} ${t().ui.starsOf3}`}>
     {#each [1, 2, 3] as slot, i}
       {#if slot <= summary.stars}
         <span class="animate-star-pop" style="--reveal-delay: {i * 140}ms">
-          <Star weight="fill" aria-hidden="true" class="size-10 text-[var(--signal)]" />
+          <Star weight="fill" aria-hidden="true" class="size-10 text-[var(--signal-text)]" />
         </span>
       {:else}
         <Star weight="regular" aria-hidden="true" class="size-10 text-[var(--border-control)]" />
@@ -137,9 +158,11 @@
     {/each}
   </div>
 
-  <h2 id={resultTitleId} bind:this={resultHeading} tabindex="-1" class="mx-auto w-fit font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--ink)]">
-    {t().lesson.done}
-  </h2>
+  {#if summary.stars === 0}
+    <p class="mt-3 text-sm font-medium text-[var(--core-error)]">
+      {t().ui.minPassNote}
+    </p>
+  {/if}
 
   <div class="mt-6 grid grid-cols-2 gap-3">
     <div class="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg)] p-4">
@@ -160,10 +183,10 @@
     </div>
   </div>
 
-  {#if !exitFocus && summary.missedKeys.length > 0}
+  {#if summary.missedKeys.length > 0}
     <div class="mt-5 rounded-[var(--radius-card)] border border-[var(--core-error)]/30 bg-[var(--core-error-soft)] p-4 text-left">
       <p class="font-mono text-xs font-semibold text-[var(--core-error)]">
-        Keys to watch from this run
+        {t().ui.missedKeysHint}
       </p>
       <div class="mt-2.5 flex flex-wrap gap-2">
         {#each summary.missedKeys as item (item.key)}
@@ -176,60 +199,55 @@
     </div>
   {/if}
 
-  {#if !exitFocus}
-    <div class="mt-5 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg)] p-5 text-left">
-      <p class="mb-3 font-mono text-xs font-semibold text-[var(--ink-muted)]">
-        {t().results.objectives}
-      </p>
-      <div class="flex flex-col gap-2.5">
-        {#each [
-          { passed: summary.accuracy >= 80, label: t().results.objAcc80 },
-          { passed: summary.accuracy >= targetAccuracy, label: t().results.objAcc95 },
-          { passed: summary.wpm >= targetWpm, label: t().results.objWpm.replace("{wpm}", String(targetWpm)) },
-        ] as obj (obj.label)}
-          <div class="flex items-center gap-3">
-            <span
-              class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-badge)] border {obj.passed
-                ? 'border-[var(--core-mastery)] bg-[var(--core-mastery)] text-[var(--core-mastery-fg)]'
-                : 'border-[var(--border-control)] bg-[var(--surface)] text-[var(--ink-muted)]'}"
-            >
-              {#if obj.passed}
-                <Check weight="bold" aria-hidden="true" class="size-3.5" />
-              {/if}
-            </span>
-            <span class="text-sm font-semibold {obj.passed ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'}">
-              {obj.label}
-            </span>
-          </div>
-        {/each}
-      </div>
+  <div class="mt-5 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg)] p-5 text-left">
+    <p class="mb-3 font-mono text-xs font-semibold text-[var(--ink-muted)]">
+      {t().results.objectives}
+    </p>
+    <div class="flex flex-col gap-2.5">
+      {#each [
+        { passed: summary.accuracy >= 80, label: t().results.objAcc80 },
+        { passed: summary.accuracy >= targetAccuracy, label: t().results.objAcc95 },
+        { passed: summary.wpm >= targetWpm, label: t().results.objWpm.replace("{wpm}", String(targetWpm)) },
+      ] as obj (obj.label)}
+        <div class="flex items-center gap-3">
+          <span
+            class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-badge)] border {obj.passed
+              ? 'border-[var(--core-mastery)] bg-[var(--core-mastery)] text-[var(--core-mastery-fg)]'
+              : 'border-[var(--border-control)] bg-[var(--surface)] text-[var(--ink-muted)]'}"
+          >
+            {#if obj.passed}
+              <Check weight="bold" aria-hidden="true" class="size-3.5" />
+            {:else}
+              <X weight="bold" aria-hidden="true" class="size-3.5" />
+            {/if}
+          </span>
+          <span class="text-sm font-semibold {obj.passed ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'}">
+            {obj.label}
+          </span>
+        </div>
+      {/each}
     </div>
-  {/if}
+  </div>
 
   <div class="mt-7 flex flex-wrap justify-center gap-3">
-    {#if exitFocus}
-      {@render nextAction(true)}
+    {@render nextAction(summary.stars)}
+    {#if summary.stars > 0}
+      <Button class="min-h-11" variant="outline" onclick={replay}>
+        <ArrowsClockwise weight="bold" aria-hidden="true" class="size-4" />
+        <span>{t().lesson.again}</span>
+      </Button>
     {/if}
-    <Button class="min-h-11" variant="outline" onclick={replay}>
-      <ArrowsClockwise weight="bold" aria-hidden="true" class="size-4" />
-      <span>{t().lesson.again}</span>
-    </Button>
-    {#if exitFocus}
-      <Button class="min-h-11" variant="ghost" onclick={exitFocus}>{t().typing.exitFocus}</Button>
-    {:else}
-      {#if summary.missedKeys.length > 0}
-        <Button variant="outline" href="/review">{t().nav.review}</Button>
-      {/if}
-      {@render nextAction(false)}
+    {#if summary.missedKeys.length > 0}
+      <Button class="min-h-11" variant="outline" href="/review">{t().nav.review}</Button>
     {/if}
   </div>
 {/snippet}
 
-{#snippet resultOverlay(exitFocus: () => void)}
+{#snippet renderResult(exitFullscreen: (() => Promise<void>) | undefined)}
   {#if result}
-    <div class="p-5 text-center sm:p-7">
-      {@render resultContent(result, exitFocus)}
-    </div>
+    <SessionResult title={t().lesson.done} {exitFullscreen}>
+      {@render resultContent(result)}
+    </SessionResult>
   {/if}
 {/snippet}
 
@@ -237,13 +255,32 @@
   {#if !matchedLesson}
     <div class="mx-auto max-w-md rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-8 text-center">
       <h1 class="font-display text-2xl font-bold text-[var(--ink)]">
-        Stage not found
+        {t().ui.stageNotFound}
       </h1>
       <p class="mt-2 text-sm text-[var(--ink-muted)]">
-        The stage "{page.params.id}" does not exist in the 13-stage curriculum.
+        {t().ui.stageNotFoundDesc}
       </p>
       <div class="mt-6">
         <Button href="/lessons" size="lg">{t().lesson.back}</Button>
+      </div>
+    </div>
+  {:else if !unlocked}
+    <div class="mx-auto max-w-md rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-8 text-center">
+      <LockSimple weight="bold" aria-hidden="true" class="mx-auto mb-3 size-8 text-[var(--ink-muted)]" />
+      <h1 class="font-display text-2xl font-bold text-[var(--ink)]">
+        {t().ui.lockedStageTitle}: {stageTitle(lesson.id)}
+      </h1>
+      <p class="mt-2 text-sm text-[var(--ink-muted)]">
+        {t().ui.lockedStageDesc}
+      </p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        {#if prevLesson}
+          <Button href={`/lessons/${prevLesson.id}`} size="lg">
+            <span>{stageTitle(prevLesson.id)}</span>
+            <ArrowRight weight="bold" aria-hidden="true" class="size-4" />
+          </Button>
+        {/if}
+        <Button variant="outline" href="/lessons" size="lg">{t().lesson.back}</Button>
       </div>
     </div>
   {:else}
@@ -258,51 +295,59 @@
 
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex flex-col gap-2">
-          <div class="flex items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
             <span class="font-mono text-xs font-semibold text-[var(--ink-muted)] tabular-nums">
               {String(idx + 1).padStart(2, "0")}/{lessons.length}
             </span>
             <h1 class="font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--ink)]">
-              {lesson.id}
+              {stageTitle(lesson.id)}
             </h1>
             <Badge variant="default" class="capitalize">{lesson.mode}</Badge>
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5">
-            {#each lesson.focus.slice(0, 12) as key (key)}
+            {#each lesson.focus.slice(0, 6) as key (key)}
               <span class="grid h-6 min-w-6 place-items-center rounded-[var(--radius-badge)] border border-[var(--border-control)] bg-[var(--surface-elevated)] px-1.5 font-mono text-xs font-semibold uppercase text-[var(--ink)]">
                 {key}
               </span>
             {/each}
-            {#if lesson.focus.length > 12}
+            {#if lesson.focus.length > 6}
               <span class="font-mono text-xs text-[var(--ink-muted)]">
-                +{lesson.focus.length - 12}
+                +{lesson.focus.length - 6}
               </span>
             {/if}
           </div>
         </div>
 
         <div class="flex items-center gap-2 font-mono text-xs font-medium text-[var(--ink-muted)]">
-          <span>3-Star Goal:</span>
+          <span>{t().ui.goalLabel}:</span>
           <span class="rounded-[var(--radius-badge)] border border-[var(--border-subtle)] bg-[var(--surface)] px-2 py-1 text-[var(--ink)] tabular-nums">
-            {targetAccuracy}% ACC · {targetWpm} WPM
+            {targetAccuracy}% {t().ui.accShort} · {targetWpm} WPM
           </span>
         </div>
       </div>
     </div>
 
-    {#if result && !focusActive}
-      <section class="animate-result-in mx-auto max-w-xl rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-6 text-center sm:p-8">
-        {@render resultContent(result)}
-      </section>
-    {:else if words.length || focusActive}
+    {#if loadError}
+      <div
+        role="alert"
+        class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--core-error)]/40 bg-[var(--core-error-soft)] px-4 py-3 text-sm font-medium text-[var(--core-error)]"
+      >
+        <span>{loadError}</span>
+        <button
+          type="button"
+          onclick={() => loadStage(matchedLesson)}
+          class="rounded-[var(--radius-badge)] border border-[var(--core-error)] px-3 py-1 text-xs font-bold"
+        >
+          {t().ui.retry}
+        </button>
+      </div>
+    {:else if started}
       <TypingSession
         allowFocusMode
-        focusTitle={lesson.id}
+        focusTitle={stageTitle(lesson.id)}
+        completion={result ? renderResult : undefined}
         focusGoal={{ wpm: targetWpm, accuracy: targetAccuracy }}
-        bind:focusActive
-        completionTitleId={resultTitleId}
-        completionOverlay={result ? resultOverlay : undefined}
         {words}
         focusKeys={lesson.focus}
         learnedKeys={lesson.keys}
@@ -311,7 +356,7 @@
         {onComplete}
       />
     {:else}
-      <div class="mt-8 flex flex-col gap-4" aria-busy="true" aria-label="Preparing typing drill">
+      <div class="mt-8 flex flex-col gap-4" aria-busy="true" aria-label={t().ui.preparingDrill}>
         <div class="flex justify-between">
           <Skeleton class="h-5 w-28 rounded-[var(--radius-badge)]" />
           <Skeleton class="h-5 w-28 rounded-[var(--radius-badge)]" />

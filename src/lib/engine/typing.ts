@@ -34,8 +34,13 @@ export function applyPress(
   state: TypingState,
   key: string,
   now: number,
+  { requireCorrectWord = false }: { requireCorrectWord?: boolean } = {},
 ): TypingState {
   if (state.finished) return state;
+
+  const word = state.words[state.currentWordIndex] ?? "";
+  const typed = state.typedWords[state.currentWordIndex] ?? "";
+  if (requireCorrectWord && key === " " && (!typed || typed !== word)) return state;
 
   const startedAt = state.startedAt ?? now;
   const base = {
@@ -45,8 +50,6 @@ export function applyPress(
     log: [...state.log],
   };
 
-  const word = state.words[state.currentWordIndex] ?? "";
-  const typed = state.typedWords[state.currentWordIndex] ?? "";
   const log = base.log;
 
   if (key === "Backspace") {
@@ -86,23 +89,31 @@ export function applyPress(
     };
   }
 
+  const advanceWithoutSpace = requireCorrectWord && typed === word && typed.length > 0
+    && state.currentWordIndex < state.words.length - 1;
+  const currentWordIndex = advanceWithoutSpace
+    ? state.currentWordIndex + 1
+    : state.currentWordIndex;
+  const targetWord = state.words[currentWordIndex] ?? "";
+  const typedSoFar = state.typedWords[currentWordIndex] ?? "";
+
   // Overwrite the first wrong character in place so users can retype without Backspace.
   let fixIdx = 0;
-  while (fixIdx < typed.length && typed[fixIdx] === word[fixIdx]) fixIdx++;
-  const isOverwrite = fixIdx < typed.length;
-  const nextTyped = isOverwrite ? typed.slice(0, fixIdx) + key : typed + key;
-  const targetChar = isOverwrite ? word[fixIdx] : word[typed.length];
-  const correct = targetChar != null && targetChar === key;
+  while (fixIdx < typedSoFar.length && typedSoFar[fixIdx] === targetWord[fixIdx]) fixIdx++;
+  const isOverwrite = fixIdx < typedSoFar.length;
+  const nextTyped = isOverwrite ? typedSoFar.slice(0, fixIdx) + key : typedSoFar + key;
+  const targetChar = fixIdx < targetWord.length ? targetWord[fixIdx] : null;
+  const correct = targetChar !== null && targetChar === key;
   const keystrokes = state.keystrokes + 1;
   const errors = state.errors + (correct ? 0 : 1);
   const typedWords = [...state.typedWords];
-  typedWords[state.currentWordIndex] = nextTyped;
+  typedWords[currentWordIndex] = nextTyped;
   log.push({ target: targetChar, correct, time: base.elapsed });
 
-  const onLastWord = state.currentWordIndex === state.words.length - 1;
-  const finished = onLastWord && nextTyped.length >= word.length;
+  const onLastWord = currentWordIndex === state.words.length - 1;
+  const finished = onLastWord && nextTyped === targetWord;
 
-  return { ...base, typedWords, keystrokes, errors, finished };
+  return { ...base, typedWords, currentWordIndex, keystrokes, errors, finished };
 }
 
 export interface LiveStats {
@@ -114,9 +125,22 @@ export interface LiveStats {
 export function computeStats(state: TypingState): LiveStats {
   const totalChars = state.words.reduce((a, w) => a + w.length, 0);
   const typedChars = state.typedWords.reduce((a, w) => a + w.length, 0);
+  let correctChars = 0;
+  for (let i = 0; i < state.typedWords.length; i++) {
+    const target = state.words[i] ?? "";
+    const typed = state.typedWords[i] ?? "";
+    const len = Math.min(target.length, typed.length);
+    for (let j = 0; j < len; j++) {
+      if (typed[j] === target[j]) correctChars++;
+    }
+    // Count the separating space for completed words that were advanced past.
+    if (i < state.currentWordIndex && typed.length > 0) {
+      correctChars++;
+    }
+  }
   const minutes = state.elapsed / 60000;
   const wpm =
-    state.elapsed > 0 ? Math.round(state.keystrokes / 5 / minutes) : 0;
+    state.elapsed > 0 ? Math.round(correctChars / 5 / minutes) : 0;
   const accuracy =
     state.keystrokes === 0
       ? 100

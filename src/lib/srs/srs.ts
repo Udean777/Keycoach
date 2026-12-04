@@ -31,15 +31,20 @@ export function newKeyState(key: string): KeyState {
   };
 }
 
-/** Apply a single press outcome to a key's SRS state. `now` is epoch ms. */
+/** Apply a single press outcome to a key's SRS state. `now` is epoch ms.
+ *  When `allowPromote` is false (e.g. already promoted in the current session),
+ *  box advancement is capped while streak and error resets still apply. */
 export function applyOutcome(
   s: KeyState,
   correct: boolean,
   now: number,
+  allowPromote = true,
 ): KeyState {
   if (correct) {
     const streak = s.correctStreak + 1;
-    const box = Math.min(s.box + (streak >= 2 ? 1 : 0), MAX_BOX);
+    const box = allowPromote
+      ? Math.min(s.box + (streak >= 2 ? 1 : 0), MAX_BOX)
+      : s.box;
     const interval = BOX_INTERVAL[box];
     return {
       ...s,
@@ -72,7 +77,7 @@ export function dueKeys(
   });
 }
 
-// Keep the state requiring more review (lower box, higher errorCount) when reconciling maps.
+// Keep the state requiring more review (lower box, or newest timestamp on tie) and preserve max errorCount.
 export function mergeKeyStates(
   a: Map<string, KeyState>,
   b: Map<string, KeyState>,
@@ -84,8 +89,19 @@ export function mergeKeyStates(
       out.set(k, sb);
       continue;
     }
-    const keep = sa.box <= sb.box && sa.errorCount >= sb.errorCount ? sa : sb;
-    out.set(k, { ...keep, key: k });
+    const aTime = sa.lastSeenAt ?? 0;
+    const bTime = sb.lastSeenAt ?? 0;
+    let base: KeyState;
+    if (aTime !== bTime) {
+      base = aTime > bTime ? sa : sb;
+    } else {
+      base = sa.box <= sb.box ? sa : sb;
+    }
+    out.set(k, {
+      ...base,
+      key: k,
+      errorCount: Math.max(sa.errorCount, sb.errorCount),
+    });
   }
   return out;
 }

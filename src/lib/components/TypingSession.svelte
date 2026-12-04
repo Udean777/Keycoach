@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick, untrack, type Snippet } from "svelte";
+  import { flushSync, onMount, tick, untrack, type Snippet } from "svelte";
   import {
     applyPress,
     initialState,
@@ -17,6 +17,7 @@
     ArrowsClockwise,
     CornersOut,
     CornersIn,
+    Keyboard as KeyboardIcon,
     SpeakerHigh,
     SpeakerSlash,
     Hand,
@@ -34,11 +35,10 @@
     timeLimit?: number;
     showHandGuide?: boolean;
     allowFocusMode?: boolean;
+    freestyle?: boolean;
     focusTitle?: string;
     focusGoal?: { wpm: number; accuracy: number };
-    focusActive?: boolean;
-    completionOverlay?: Snippet<[exitFocus: () => void]>;
-    completionTitleId?: string;
+    completion?: Snippet<[exitFullscreen: (() => Promise<void>) | undefined]>;
     onComplete?: (result: {
       state: TypingState;
       errorsByKey: Record<string, number>;
@@ -52,11 +52,10 @@
     timeLimit,
     showHandGuide = true,
     allowFocusMode = false,
+    freestyle = false,
     focusTitle,
     focusGoal,
-    focusActive = $bindable(false),
-    completionOverlay,
-    completionTitleId,
+    completion,
     onComplete,
   }: Props = $props();
 
@@ -64,9 +63,10 @@
   let handGuideVisible = $state(untrack(() => showHandGuide));
   let muted = $state(false);
   const screenKeyboard = $derived(keyboardMode.current === "screen");
+  const keyFeedback = $derived(freestyle && !screenKeyboard);
+  const typingRules = $derived({ requireCorrectWord: freestyle });
   const inputId = $props.id();
-  const showCompletion = $derived(focusActive && Boolean(completionOverlay));
-  let completionPanel = $state<HTMLDivElement>();
+  let focusActive = $state(false);
   let focusButton = $state<HTMLButtonElement>();
   let exitButton = $state<HTMLButtonElement>();
   let startButton = $state<HTMLButtonElement>();
@@ -82,6 +82,7 @@
   let compositionCommit: ReturnType<typeof setTimeout> | undefined;
   let ownsFullscreen = false;
   let fullscreenRequest: Promise<void> | undefined;
+  let focusExit: Promise<void> | undefined;
   let restoreBackground: (() => void) | undefined;
   const inputBuffer = " ";
   const buttonStyle = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[var(--radius-key)] border border-[var(--border-control)] bg-[var(--surface-elevated)] px-3 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--surface)]";
@@ -100,24 +101,25 @@
       timeLeft = timeLimit ?? 0;
       cleanStreak = 0;
       resetInput();
+      untrack(resetKeyFeedback);
       session = { state: initialState(nextWords), reported: false };
       if (untrack(() => focusActive) && nextWords.length) {
         void tick().then(() => {
-          if (focusActive && !showCompletion && !screenKeyboard) stage?.focus({ preventScroll: true });
+          if (focusActive && !screenKeyboard) stage?.focus({ preventScroll: true });
         });
       }
     }
   });
 
   $effect(() => {
-    if (completionPanel && completionTitleId) document.getElementById(completionTitleId)?.focus();
+    if (!keyFeedback) clearKeyFeedback();
   });
 
   let live = $derived(computeStats(session.state));
   const visibleTyping = $derived.by(() => {
     let state = session.state;
     for (const key of committedKeys(composingText)) {
-      state = applyPress(state, key, state.startedAt ?? 0);
+      state = applyPress(state, key, state.startedAt ?? 0, typingRules);
     }
     return state;
   });
@@ -136,6 +138,10 @@
   let comboTimer: ReturnType<typeof setTimeout> | undefined;
   let errorTick = $state(0);
   let pressed = $state(new Set<string>());
+  let activeKey = $state.raw<{ key: string; code: string; startedAt: number } | null>(null);
+  let feedbackStep = $state(0);
+  let releaseFeedback: ReturnType<typeof setTimeout> | undefined;
+  const minFeedbackMs = 120;
 
   let timeLeft = $state(untrack(() => timeLimit ?? 0));
   let timerInterval: ReturnType<typeof setInterval> | undefined;
@@ -180,10 +186,12 @@
     stopTimer();
     clearTimeout(comboTimer);
     resetInput();
+    clearKeyFeedback();
     input?.blur();
     session = { state, reported: true };
     const result = { state, errorsByKey: errorCounts(state) };
-    if (focusActive && !completionTitleId) void exitFocus(false).then(() => onComplete?.(result));
+    const fullscreenTransition = focusExit ?? (focusActive ? fullscreenRequest : undefined);
+    if (fullscreenTransition) void fullscreenTransition.then(() => onComplete?.(result));
     else onComplete?.(result);
   }
 
@@ -194,6 +202,7 @@
     timeLeft = timeLimit ?? 0;
     cleanStreak = 0;
     resetInput();
+    resetKeyFeedback();
     session = { state: initialState(words), reported: false };
   }
 
@@ -216,9 +225,32 @@
     return key === " " ? " " : key.toLowerCase();
   }
 
+  function clearKeyFeedback() {
+    clearTimeout(releaseFeedback);
+    activeKey = null;
+  }
+
+  function resetKeyFeedback() {
+    clearKeyFeedback();
+    if (keyFeedback) feedbackStep++;
+  }
+
+  function trackPhysicalKey(event: KeyboardEvent) {
+    const code = event.code || norm(event.key);
+    if (event.repeat && activeKey?.code === code) return;
+    clearTimeout(releaseFeedback);
+    activeKey = { key: event.key, code, startedAt: performance.now() };
+    feedbackStep++;
+  }
+
   function onKeyUp(e: KeyboardEvent) {
     const p = new Set(pressed);
     if (p.delete(norm(e.key))) pressed = p;
+
+    if (!activeKey || activeKey.code !== (e.code || norm(e.key))) return;
+    const remaining = minFeedbackMs - (performance.now() - activeKey.startedAt);
+    if (remaining > 0) releaseFeedback = setTimeout(clearKeyFeedback, remaining);
+    else clearKeyFeedback();
   }
 
   function comboGood(s: TypingState): boolean {
@@ -240,12 +272,18 @@
     clearTimeout(comboTimer);
     comboFlash = false;
     if (boxed && comboGood(previous)) previous = applyPress(previous, " ", now);
-    const next = applyPress(previous, key, now);
+    const next = applyPress(previous, key, now, typingRules);
+
+    if (typingRules.requireCorrectWord && key === " " && next === previous) {
+      errorTick++;
+      if (!muted) playError();
+      return;
+    }
 
     if (next.log.length > previous.log.length) {
       const press = next.log[next.log.length - 1];
       startTimer(now);
-      if (!screenKeyboard) srs.record(press.target, press.correct);
+      srs.record(press.target, press.correct);
       if (press.correct) {
         cleanStreak++;
         if (!muted) playTick();
@@ -288,7 +326,18 @@
   }
 
   function revealInput() {
-    if (editing) input?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (editing) input?.parentElement?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function startTyping() {
+    const receiver = input;
+    if (!receiver) return;
+    // Enable and focus in the same gesture so mobile Safari can open the keyboard.
+    flushSync(() => {
+      editing = true;
+    });
+    receiver.focus({ preventScroll: true });
+    if (document.activeElement !== receiver) editing = false;
   }
 
   function focusInput() {
@@ -347,47 +396,61 @@
     compositionCommit = setTimeout(commitComposition, 0);
   }
 
+  function keepTabInDialog(event: KeyboardEvent, dialog: HTMLElement) {
+    const actions = Array.from(dialog.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)"));
+    const current = actions.findIndex((action) => action === document.activeElement);
+    const last = actions.length - 1;
+    if (current === -1 || (event.shiftKey ? current === 0 : current === last)) {
+      event.preventDefault();
+      actions[event.shiftKey ? last : 0]?.focus();
+    }
+  }
+
   function onKeyDownTrack(event: KeyboardEvent) {
+    if (event.defaultPrevented) return;
+    const { key } = event;
+    const eventTarget = event.target instanceof Element ? event.target : null;
+    const editingText = (eventTarget instanceof HTMLElement && eventTarget.isContentEditable)
+      || Boolean(eventTarget?.closest("input, textarea"));
+    if (key === "Backspace" && !editingText) {
+      event.preventDefault();
+    }
+    if (completion) return;
     if (focusActive && event.key === "Escape" && !event.isComposing) {
       event.preventDefault();
-      void exitFocus(!showCompletion);
+      void exitFocus();
       return;
     }
-    if (showCompletion) {
-      if (event.key === "Tab" && completionPanel) {
-        const actions = completionPanel.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)");
-        const first = actions[0];
-        const last = actions[actions.length - 1];
-        const active = document.activeElement;
-        const onAction = Array.from(actions).some((action) => action === active);
-        if (event.shiftKey ? active === first || !onAction : active === last) {
-          event.preventDefault();
-          (event.shiftKey ? last : first)?.focus();
+    if (focusActive && event.key === "Tab") {
+      if (keyFeedback) {
+        keepTabInDialog(event, stage);
+      } else {
+        event.preventDefault();
+        if (screenKeyboard && document.activeElement === exitButton) {
+          (startButton ?? input)?.focus();
+        } else {
+          exitButton?.focus();
         }
       }
       return;
     }
-    if (focusActive && event.key === "Tab") {
-      event.preventDefault();
-      if (screenKeyboard && document.activeElement === exitButton) {
-        (startButton ?? input)?.focus();
-      } else {
-        exitButton?.focus();
-      }
-      return;
-    }
-    if (screenKeyboard || event.defaultPrevented || event.isComposing
+    if (screenKeyboard || event.isComposing
       || event.ctrlKey || event.metaKey || event.altKey) return;
-    const { key } = event;
     if (key.length !== 1 && key !== "Backspace") return;
-    const resumingFromFocus = event.target === focusButton && key !== " ";
-    if (!resumingFromFocus && event.target instanceof Element && event.target.closest(
-      "a, button, input, textarea, select, [contenteditable='true'], [role='combobox'], [role='option']",
-    )) return;
+    const fromPreviewKey = keyFeedback && event.target instanceof HTMLButtonElement
+      && event.target.hasAttribute("data-finger-key");
+    const resumingFromFocus = (event.target === focusButton || fromPreviewKey) && key !== " ";
+    if (!resumingFromFocus && (editingText || eventTarget?.closest(
+      "a, button, select, [role='combobox'], [role='option']",
+    ))) return;
 
     if (resumingFromFocus) stage.focus({ preventScroll: true });
     if (key === " ") event.preventDefault();
-    pressed = new Set([...pressed, norm(key)]);
+    if (keyFeedback) {
+      if (session.state.words.length && !session.state.finished) trackPhysicalKey(event);
+    } else {
+      pressed = new Set([...pressed, norm(key)]);
+    }
     processKey(key);
   }
 
@@ -432,13 +495,14 @@
   }
 
   async function enterFocus() {
+    if (focusExit || session.state.finished) return;
     focusActive = true;
     if (document.fullscreenEnabled && !document.fullscreenElement) {
       fullscreenRequest = stage.requestFullscreen().then(() => {
         if (focusActive && document.fullscreenElement === stage) {
           ownsFullscreen = true;
           updateViewport();
-          if (!screenKeyboard) stage.focus({ preventScroll: true });
+          if (!screenKeyboard && !session.state.finished) stage.focus({ preventScroll: true });
         }
       }).catch(() => {});
     }
@@ -450,8 +514,16 @@
     else stage.focus({ preventScroll: true });
   }
 
-  async function exitFocus(restoreFocus = true) {
-    if (!focusActive) return;
+  function exitFocus(restoreFocus = true): Promise<void> {
+    if (focusExit) return focusExit;
+    if (!focusActive) return Promise.resolve();
+    focusExit = leaveFullscreen(restoreFocus).finally(() => {
+      focusExit = undefined;
+    });
+    return focusExit;
+  }
+
+  async function leaveFullscreen(restoreFocus: boolean) {
     const fullscreenStage = stage;
     focusActive = false;
     ownsFullscreen = false;
@@ -463,7 +535,7 @@
     if (restoreFocus) {
       await tick();
       await new Promise(requestAnimationFrame);
-      if (!focusActive) focusButton?.focus({ preventScroll: true });
+      if (!focusActive && !session.state.finished) focusButton?.focus({ preventScroll: true });
     }
   }
 
@@ -476,6 +548,7 @@
     updateViewport();
     window.addEventListener("keydown", onKeyDownTrack);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearKeyFeedback);
     document.addEventListener("fullscreenchange", fullscreenChanged);
     const viewport = window.visualViewport;
     viewport?.addEventListener("resize", updateViewport);
@@ -483,6 +556,8 @@
     return () => {
       window.removeEventListener("keydown", onKeyDownTrack);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearKeyFeedback);
+      clearTimeout(releaseFeedback);
       document.removeEventListener("fullscreenchange", fullscreenChanged);
       viewport?.removeEventListener("resize", updateViewport);
       viewport?.removeEventListener("scroll", updateViewport);
@@ -510,22 +585,22 @@
       {t().results.wpm} <b class="ml-1 font-semibold text-[var(--ink)] tabular-nums">{live.wpm}</b>
     </span>
     <span class="text-[var(--ink-muted)]">
-      {inFocus ? t().results.accuracy : "ACC"}
-      <b class="ml-1 font-semibold tabular-nums {highAccuracy ? 'text-[var(--core-mastery)]' : 'text-[var(--ink)]'}">{live.accuracy}%</b>
+      {inFocus ? t().results.accuracy : t().ui.accShort}
+      <b class="ml-1 inline-flex items-center gap-0.5 font-semibold tabular-nums {highAccuracy ? 'text-[var(--core-mastery)]' : 'text-[var(--ink)]'}">
+        {live.accuracy}%
+        {#if highAccuracy}
+          <Check weight="bold" aria-hidden="true" class="size-3.5" />
+        {/if}
+      </b>
     </span>
     {#if boxed && !inFocus}
       <span class="text-[var(--ink-muted)]">
-        Drill <b class="ml-1 font-semibold text-[var(--ink)] tabular-nums">{session.state.currentWordIndex + 1}/{words.length}</b>
+        {t().ui.drillShort} <b class="ml-1 font-semibold text-[var(--ink)] tabular-nums">{session.state.currentWordIndex + 1}/{words.length}</b>
       </span>
     {/if}
     {#if timeLimit && !inFocus}
       <span class="text-[var(--ink-muted)]">
-        Time <b class="ml-1 font-semibold text-[var(--signal-text)] tabular-nums">{timeLeft}s</b>
-      </span>
-    {/if}
-    {#if streakHot && !inFocus}
-      <span class="rounded-[var(--radius-badge)] border border-[var(--signal-stem)]/40 bg-[var(--signal-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--signal-text)] tabular-nums">
-        {cleanStreak} streak
+        {t().ui.timeShort} <b class="ml-1 font-semibold text-[var(--signal-text)] tabular-nums">{timeLeft}s</b>
       </span>
     {/if}
   </div>
@@ -554,7 +629,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-5">
-  {#if !focusActive}
+  {#if !focusActive && !completion}
     <div class="flex flex-wrap items-center justify-between gap-3">
       {@render sessionStats(false)}
 
@@ -565,7 +640,7 @@
             {t().typing.focus}
           </button>
         {/if}
-        {#if !screenKeyboard}
+        {#if !screenKeyboard && !keyFeedback}
           <button
             type="button"
             onclick={(e) => {
@@ -573,7 +648,7 @@
               if (e.detail > 0) e.currentTarget.blur();
             }}
             aria-pressed={handGuideVisible}
-            aria-label="Toggle finger hand guide"
+            aria-label={t().ui.toggleHandGuide}
             class="grid size-11 place-items-center rounded-[var(--radius-key)] border transition-colors {handGuideVisible
               ? 'border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink)]'
               : 'border-[var(--border-control)] bg-[var(--surface)] text-[var(--ink-muted)]'}"
@@ -586,10 +661,10 @@
           type="button"
           onclick={toggleMute}
           aria-pressed={muted}
-          aria-label={muted ? "Unmute typing sound" : "Mute typing sound"}
-          class="grid size-11 place-items-center rounded-[var(--radius-key)] border transition-colors {muted
-            ? 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--ink-muted)]'
-            : 'border-[var(--border-control)] bg-[var(--surface-elevated)] text-[var(--ink)]'}"
+          aria-label={muted ? t().ui.unmuteSound : t().ui.muteSound}
+          class="grid size-11 place-items-center rounded-[var(--radius-key)] border border-[var(--border-control)] transition-colors {muted
+            ? 'bg-[var(--surface)] text-[var(--ink-muted)]'
+            : 'bg-[var(--surface-elevated)] text-[var(--ink)]'}"
         >
           {#if muted}
             <SpeakerSlash weight="bold" aria-hidden="true" class="size-4" />
@@ -617,13 +692,12 @@
     bind:this={stage}
     class:focus-stage={focusActive}
     class:short-viewport={shortViewport}
-    role={focusActive ? "dialog" : undefined}
-    aria-modal={focusActive ? "true" : undefined}
-    aria-label={focusActive && !showCompletion ? t().typing.focus : undefined}
-    aria-labelledby={showCompletion ? completionTitleId : undefined}
+    role={focusActive && !completion ? "dialog" : undefined}
+    aria-modal={focusActive && !completion ? "true" : undefined}
+    aria-label={focusActive && !completion ? t().typing.focus : undefined}
     tabindex="-1"
   >
-    <div class="stage-viewport" inert={showCompletion} aria-hidden={showCompletion || undefined}>
+    <div class="stage-viewport" class:hidden={completion && !focusActive} inert={Boolean(completion)}>
       {#if focusActive}
         <div class="focus-toolbar">
           <button bind:this={exitButton} type="button" class={buttonStyle} onclick={() => exitFocus()}>
@@ -660,6 +734,7 @@
               currentWordIndex={visibleTyping.currentWordIndex}
               {boxed}
               {errorTick}
+              showCaret={!keyFeedback}
               compact={screenKeyboard || focusActive}
               compactCount={shortViewport ? 2 : 8}
               promptId={screenKeyboard ? `${inputId}-prompt` : undefined}
@@ -672,50 +747,56 @@
               </div>
             {/if}
             {#if screenKeyboard}
-              <div class="mx-auto mt-3 grid w-full max-w-[52ch] gap-1">
-                <label for={inputId} class={editing && !shortViewport ? "text-sm font-semibold" : "sr-only"}>
-                  {t().typing.typeHere}
+              <div
+                class="relative mx-auto mt-3 w-full max-w-[52ch] scroll-my-4 rounded-[var(--radius-key)]"
+                class:screen-typing-active={editing}
+              >
+                {#if !editing}
+                  <button
+                    type="button"
+                    bind:this={startButton}
+                    class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-key)] border border-[var(--signal-stem)] bg-[var(--signal)] px-3 py-2 text-sm font-semibold text-[var(--signal-fg)] hover:brightness-105 active:translate-y-px"
+                    onclick={startTyping}
+                  >
+                    <KeyboardIcon weight="bold" class="size-4 shrink-0" aria-hidden="true" />
+                    {session.state.log.length ? t().typing.resume : t().typing.start}
+                  </button>
+                {/if}
+                <label
+                  for={inputId}
+                  hidden={!editing}
+                  class="px-2 py-2 text-center text-sm font-medium text-[var(--ink-muted)]"
+                  class:block={editing}
+                >
+                  {t().typing.typePrompt}
                 </label>
-                <div class="relative">
-                  {#if !editing}
-                    <button
-                      type="button"
-                      bind:this={startButton}
-                      class={buttonStyle + " absolute inset-0 z-10 w-full"}
-                      onclick={() => input?.focus()}
-                    >
-                      {session.state.log.length ? t().typing.resume : t().typing.start}
-                    </button>
-                  {/if}
-                  <textarea
-                    id={inputId}
-                    bind:this={input}
-                    value={inputBuffer}
-                    rows="1"
-                    inputmode="text"
-                    {...{ autocorrect: "off" }}
-                    autocapitalize="off"
-                    autocomplete="off"
-                    spellcheck={false}
-                    tabindex={editing ? 0 : -1}
-                    aria-describedby={`${inputId}-prompt`}
-                    class="min-h-11 w-full scroll-my-4 resize-none rounded-[var(--radius-key)] border border-[var(--border-control)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)]"
-                    onfocus={focusInput}
-                    onblur={blurInput}
-                    onclick={() => {
-                      if (!composing) clearInputBuffer();
-                    }}
-                    onbeforeinput={beforeInput}
-                    oninput={onTextInput}
-                    oncompositionstart={() => {
-                      if (pendingComposition !== undefined) commitComposition();
-                      composing = true;
-                    }}
-                    oncompositionend={endComposition}
-                    onpaste={(event) => event.preventDefault()}
-                    ondrop={(event) => event.preventDefault()}
-                  ></textarea>
-                </div>
+                <textarea
+                  id={inputId}
+                  bind:this={input}
+                  value={inputBuffer}
+                  rows="1"
+                  inputmode="text"
+                  {...{ autocorrect: "off" }}
+                  autocapitalize="off"
+                  autocomplete="off"
+                  spellcheck={false}
+                  disabled={!editing}
+                  aria-hidden={!editing || undefined}
+                  tabindex="-1"
+                  aria-describedby={`${inputId}-prompt`}
+                  class="pointer-events-none absolute bottom-0 left-1/2 size-px resize-none p-0 text-base opacity-0"
+                  onfocus={focusInput}
+                  onblur={blurInput}
+                  onbeforeinput={beforeInput}
+                  oninput={onTextInput}
+                  oncompositionstart={() => {
+                    if (pendingComposition !== undefined) commitComposition();
+                    composing = true;
+                  }}
+                  oncompositionend={endComposition}
+                  onpaste={(event) => event.preventDefault()}
+                  ondrop={(event) => event.preventDefault()}
+                ></textarea>
               </div>
             {/if}
           </div>
@@ -727,26 +808,26 @@
               10-finger drills work best with a physical keyboard. Tap any key below to preview finger placement.
             </p>
           {/if}
-          {#if focusActive || handGuideVisible}
+          {#if !keyFeedback && (focusActive || handGuideVisible)}
             <HandGuide {target} layout={keyboardLayout} done={session.state.finished} />
           {/if}
           <Keyboard
             {focusKeys}
             {learnedKeys}
-            {target}
+            target={keyFeedback ? activeKey?.key ?? null : target}
             {pressed}
-            step={session.state.log.length}
+            step={keyFeedback ? feedbackStep : session.state.log.length}
+            inputFeedback={keyFeedback}
             bind:layout={keyboardLayout}
             guideOnly={focusActive}
+            hideFingerHint={!keyFeedback && (focusActive || handGuideVisible)}
           />
         {/if}
       </div>
     </div>
-    {#if showCompletion && completionOverlay}
-      <div class="completion-backdrop">
-        <div bind:this={completionPanel} class="completion-panel">
-          {@render completionOverlay(() => void exitFocus(false))}
-        </div>
+    {#if completion}
+      <div class:focus-result={focusActive}>
+        {@render completion(focusActive ? () => exitFocus(false) : undefined)}
       </div>
     {/if}
   </div>
@@ -784,32 +865,19 @@
     margin-left: var(--focus-left, 0);
   }
 
-  .completion-backdrop {
+  .focus-result {
     position: absolute;
     inset: 0;
     z-index: 2;
+    overflow: auto;
     display: grid;
-    place-items: center;
-    width: var(--focus-width, 100%);
-    height: var(--focus-height, 100%);
-    margin-top: var(--focus-top, 0);
-    margin-left: var(--focus-left, 0);
-    padding: clamp(.75rem, 3vw, 1.5rem);
-    overflow: hidden;
-    background: color-mix(in oklch, var(--bg) 65%, transparent);
-    backdrop-filter: blur(8px);
+    align-items: safe center;
+    padding: 1rem;
+    overscroll-behavior: contain;
   }
 
-  .completion-panel {
-    width: min(100%, 34rem);
-    max-height: 100%;
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--border-control);
-    border-radius: var(--radius-card);
-    background: var(--surface-elevated);
-    box-shadow: 0 16px 48px color-mix(in oklch, var(--ink) 15%, transparent);
+  .focus-result:not(:has(dialog[open])) {
+    background: color-mix(in oklch, var(--bg) 92%, transparent);
   }
 
   .focus-toolbar {
@@ -820,6 +888,11 @@
     justify-content: flex-end;
     padding: max(.5rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) .5rem;
     background: var(--bg);
+  }
+
+  .screen-typing-active:focus-within {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 
   .short-viewport .session-content {

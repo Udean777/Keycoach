@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from "$lib/i18n/i18n.svelte";
+  import { t, stageTitle } from "$lib/i18n/i18n.svelte";
   import { Button } from "$lib/components/ui/button";
   import { Progress } from "$lib/components/ui/progress";
   import { ArrowsClockwise, Star, ArrowRight } from "phosphor-svelte";
@@ -56,7 +56,7 @@
     >
       <Button href={`/lessons/${targetLessonId}`} size="lg" class="w-full sm:w-auto">
         {#if next}
-          <span>{t().home.continue}: {next.id}</span>
+          <span>{t().home.continue}: {stageTitle(next.id)}</span>
         {:else}
           <span>{t().home.start}</span>
         {/if}
@@ -111,10 +111,10 @@
 
       <div class="mt-5 border-t border-[var(--border-subtle)] pt-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <span class="font-mono text-xs font-medium text-[var(--ink-muted)]">
-            {targetLessonId}
+          <span class="font-display text-sm font-semibold text-[var(--ink)]">
+            {stageTitle(targetLessonId)}
           </span>
-          <div class="flex flex-wrap items-center gap-1.5" aria-label="Next stage focus keys">
+          <div role="group" class="flex flex-wrap items-center gap-1.5" aria-label={t().ui.nextStageKeys}>
             {#each focusPreview as key (key)}
               <span
                 class="grid h-8 min-w-8 place-items-center rounded-[var(--radius-badge)] border border-[var(--border-control)] bg-[var(--bg)] px-2 font-mono text-xs font-semibold uppercase text-[var(--ink)] shadow-[0_2px_0_0_var(--border-control)]"

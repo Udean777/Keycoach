@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { progress } from "$lib/stores/progress.svelte.ts";
   import { compileStages } from "$lib/core/curriculum";
-  import { t } from "$lib/i18n/i18n.svelte";
+  import { t, stageTitle } from "$lib/i18n/i18n.svelte";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { reveal } from "$lib/actions/reveal";
   import { Star, LockSimple, ArrowRight } from "phosphor-svelte";
@@ -34,7 +34,7 @@
       items: lessons.filter((l) => l.id.startsWith("right-")),
     },
     {
-      label: t().lessons.title,
+      label: t().zones.full,
       items: lessons.filter(
         (l) => !l.id.startsWith("left-") && !l.id.startsWith("right-"),
       ),
@@ -47,7 +47,7 @@
       await progress.load();
     } catch (err) {
       console.error("Error initializing lessons page:", err);
-      loadError = "Unable to load local lesson progress. Retry or start from Stage 1.";
+      loadError = t().ui.loadError;
     }
   }
 
@@ -58,7 +58,7 @@
   <div
     class="mx-auto w-full max-w-4xl px-4 py-12 sm:px-8"
     aria-busy="true"
-    aria-label="Loading lessons"
+    aria-label={t().ui.loadingLessons}
   >
     <div class="mb-10 flex flex-col gap-2">
       <Skeleton class="h-8 w-44 rounded-[var(--radius-key)]" />
@@ -90,7 +90,7 @@
           onclick={initLessons}
           class="rounded-[var(--radius-badge)] border border-[var(--core-error)] px-3 py-1 text-xs font-bold"
         >
-          Retry
+          {t().ui.retry}
         </button>
       </div>
     {/if}
@@ -154,7 +154,7 @@
                         </span>
                         <div class="min-w-0">
                           <p class="font-display text-base font-bold leading-tight text-[var(--ink)]">
-                            {lesson.id}
+                            {stageTitle(lesson.id)}
                           </p>
                           <p class="mt-0.5 font-mono text-xs text-[var(--ink-muted)] capitalize">
                             {lesson.mode}
@@ -164,7 +164,7 @@
 
                       <div class="flex shrink-0 flex-col items-end gap-1">
                         {#if stars > 0}
-                          <span class="flex items-center gap-0.5" aria-label={`${stars} of 3 stars`}>
+                          <span class="flex items-center gap-0.5" aria-label={`${stars} ${t().ui.starsOf3}`}>
                             {#each [1, 2, 3] as slot}
                               <Star
                                 weight={slot <= stars ? "fill" : "regular"}
@@ -204,8 +204,7 @@
                   </a>
                 {:else}
                   <div
-                    aria-disabled="true"
-                    class="flex min-h-[112px] cursor-not-allowed flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-dashed border-[var(--border-subtle)] bg-[var(--surface)] p-4 opacity-70"
+                    class="flex min-h-[112px] flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-dashed border-[var(--border-subtle)] bg-[var(--surface)] p-4 opacity-75"
                   >
                     <div class="flex items-start justify-between gap-3">
                       <div class="flex items-center gap-3">
@@ -214,7 +213,7 @@
                         </span>
                         <div class="min-w-0">
                           <p class="font-display text-base font-bold leading-tight text-[var(--ink-muted)]">
-                            {lesson.id}
+                            {stageTitle(lesson.id)}
                           </p>
                           <p class="mt-0.5 font-mono text-xs text-[var(--ink-muted)] capitalize">
                             {lesson.mode}
@@ -227,13 +226,9 @@
                       </span>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      {#each lesson.focus.slice(0, 6) as k, j (j)}
-                        <span class="grid h-6 min-w-6 place-items-center rounded-[var(--radius-badge)] border border-[var(--border-subtle)] bg-[var(--bg)] px-1.5 font-mono text-xs uppercase text-[var(--ink-muted)]">
-                          {k}
-                        </span>
-                      {/each}
-                    </div>
+                    <p class="font-mono text-[11px] text-[var(--ink-muted)]">
+                      {t().ui.unlockHint}
+                    </p>
                   </div>
                 {/if}
               </div>
